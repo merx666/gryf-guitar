@@ -41,8 +41,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     // Symulacja autoryzacji OAuth z przekierowaniem i utworzeniem profilu
     setTimeout(() => {
       let mockName = 'Rock Guitarist';
-      let mockEmail = 'guitarist@gryf.live';
-      let mockAvatar = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=150&auto=format&fit=crop&q=80';
+      let mockEmail = 'guitarist@gryfapp.top';
+      let mockAvatar = '';
 
       if (provider === 'google') {
         mockName = 'Alex Hendrix (Google)';

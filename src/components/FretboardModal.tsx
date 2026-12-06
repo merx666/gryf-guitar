@@ -3,6 +3,7 @@ import { SCALES, ROOT_NOTES, getNoteAtFret } from '../data/scalesData';
 import { audio } from '../audio/audioEngine';
 import { sfx } from '../audio/sfxPlayer';
 import { ArrowLeft, Volume2, Sparkles, BookOpen, Layers } from 'lucide-react';
+import { useTranslation } from '../i18n/LanguageContext';
 
 interface FretboardModalProps {
   onClose: () => void;
@@ -19,6 +20,8 @@ const STRING_COLORS: Record<number, string> = {
 };
 
 export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
+  const { t, language } = useTranslation();
+  const isPl = language === 'pl';
   const [selectedRoot, setSelectedRoot] = useState('A');
   const [selectedScaleId, setSelectedScaleId] = useState('minor-pentatonic');
   const [fretCount] = useState(15);
@@ -48,7 +51,7 @@ export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
           className="flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#110e0b] hover:bg-[#1a1612] text-[#f2ead8]/80 hover:text-white border border-[#f2ead8]/15 hover:border-[#e0392b] transition-all cursor-pointer font-['Barlow_Condensed'] uppercase tracking-wider text-sm font-bold shadow-md"
         >
           <ArrowLeft className="w-4 h-4 text-[#e0392b]" />
-          <span>Powrót do menu</span>
+          <span>{t('fretboard.close')}</span>
         </button>
 
         <div className="text-center">
@@ -78,7 +81,7 @@ export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
           {/* Wybór dźwięku podstawowego (Prymy) */}
           <div>
             <label className="text-xs font-bold font-['Barlow_Condensed'] uppercase tracking-wider text-[#e2b04a] block mb-2">
-              Dźwięk podstawowy (Pryma / Root):
+              {isPl ? 'Dźwięk podstawowy (Pryma / Root):' : 'Root Note:'}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {ROOT_NOTES.map((note) => (
@@ -103,7 +106,7 @@ export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
           {/* Wybór rodzaju skali */}
           <div>
             <label className="text-xs font-bold font-['Barlow_Condensed'] uppercase tracking-wider text-[#e2b04a] block mb-2">
-              Typ skali gitarowej:
+              {isPl ? 'Typ skali gitarowej:' : 'Scale / Mode:'}
             </label>
             <div className="grid grid-cols-2 gap-1.5">
               {SCALES.map((scale) => (
@@ -137,11 +140,11 @@ export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
           <div className="flex items-center gap-4 shrink-0 font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[11px]">
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-[#e2b04a] inline-block shadow-[0_0_8px_#e2b04a]"></span>
-              <span className="text-[#f2ead8]">Pryma (Root)</span>
+              <span className="text-[#f2ead8]">{isPl ? 'Pryma (Root)' : 'Root'}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-[#38bdf8] inline-block shadow-[0_0_8px_#38bdf8]"></span>
-              <span className="text-[#f2ead8]">Dźwięk skali</span>
+              <span className="text-[#f2ead8]">{isPl ? 'Dźwięk skali' : 'Scale Tone'}</span>
             </div>
           </div>
         </div>
@@ -152,7 +155,7 @@ export const FretboardModal: React.FC<FretboardModalProps> = ({ onClose }) => {
             {/* Numery progów */}
             <div className="grid grid-cols-[60px_repeat(15,1fr)] text-center text-xs font-mono text-[#f2ead8]/60 pb-3 border-b border-[#f2ead8]/10">
               <div className="text-[11px] font-['Barlow_Condensed'] uppercase tracking-wider text-[#e2b04a] font-bold">
-                Pusta
+                {isPl ? 'Pusta' : 'Open'}
               </div>
               {Array.from({ length: fretCount }).map((_, idx) => (
                 <div key={idx} className="font-bold">

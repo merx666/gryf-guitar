@@ -7,14 +7,11 @@ import {
   Flame,
   CheckCircle2,
   Lock,
-  Sparkles,
-  Zap,
-  Shield,
-  Crown,
 } from 'lucide-react';
 import { BADGES_LIST } from '../data/badgesData';
 import { PlayerRank, Badge } from '../types';
 import { sfx } from '../audio/sfxPlayer';
+import { useTranslation } from '../i18n/LanguageContext';
 
 interface ProfileViewProps {
   onBack: () => void;
@@ -27,7 +24,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   playerRank,
   unlockedBadgeIds,
 }) => {
+  const { t, language } = useTranslation();
+  const isPl = language === 'pl';
   const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
+
+  const avgAccuracyRaw = (() => {
+    try {
+      const val = localStorage.getItem('gryf_avg_accuracy');
+      if (!val) return null;
+      const num = parseFloat(val);
+      return Number.isFinite(num) ? `${num.toFixed(1)}%` : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const badgesWithStatus: Badge[] = BADGES_LIST.map((b: Badge) => ({
     ...b,
@@ -44,7 +54,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div className="w-full flex-1 flex flex-col p-6 md:p-10 max-w-7xl mx-auto overflow-y-auto select-none bg-[#0b0907] text-[#f2ead8]">
-      {/* Pasek nawigacji górnej */}
+      {/* Top navigation bar */}
       <div className="flex items-center justify-between mb-8 pb-6 border-b border-[#f2ead8]/12">
         <button
           onClick={() => {
@@ -54,14 +64,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           className="flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#110e0b] hover:bg-[#1a1612] text-[#f2ead8]/80 hover:text-white border border-[#f2ead8]/15 hover:border-[#e0392b] transition-all cursor-pointer font-['Barlow_Condensed'] uppercase tracking-wider text-sm font-bold shadow-md"
         >
           <ArrowLeft className="w-4 h-4 text-[#e0392b]" />
-          <span>Menu Główne</span>
+          <span>{isPl ? 'Menu Główne' : 'Main Menu'}</span>
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-sm bg-[#e2b04a]/15 border border-[#e2b04a]/30 text-[#e2b04a] font-['Barlow_Condensed'] uppercase font-bold text-xs tracking-wider">
-            <Crown className="w-3.5 h-3.5 text-[#e2b04a]" />
-            <span>Konto Aktywne: Gryf PRO</span>
-          </div>
+        <div className="text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[#f2ead8]/60">
+          {isPl ? 'Postęp zapisany lokalnie w przeglądarce' : 'Saved Locally in Browser · Open Source'}
         </div>
       </div>
 
@@ -127,7 +134,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {unlockedCount} / {BADGES_LIST.length}
             </span>
             <span className="text-[10px] font-['Barlow_Condensed'] uppercase tracking-wider text-[#f2ead8]/60 block font-bold">
-              Odznaki
+              {t('profile.badges')}
             </span>
           </div>
 
@@ -136,29 +143,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <Flame className="w-4 h-4" />
             </div>
             <span className="text-2xl font-black font-['Big_Shoulders_Display'] text-[#58c46c]">
-              98.4%
+              {avgAccuracyRaw ?? '--'}
             </span>
             <span className="text-[10px] font-['Barlow_Condensed'] uppercase tracking-wider text-[#f2ead8]/60 block font-bold">
-              Śr. Celność
+              {t('profile.accuracyAvg')}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Filtry odznak */}
+      {/* Badges filter header */}
       <div className="flex items-center justify-between mb-6 pb-2">
         <h2 className="text-xl font-black font-['Big_Shoulders_Display'] uppercase tracking-wide text-[#f2ead8] flex items-center gap-3">
-          <span>GABLOTA OSIĄGNIĘĆ & ODZNAK</span>
+          <span>{t('profile.title')}</span>
           <span className="text-xs px-2.5 py-0.5 rounded-sm bg-[#110e0b] border border-[#f2ead8]/15 text-[#e2b04a] font-['Barlow_Condensed'] font-bold">
-            {unlockedCount} ZDOBYTYCH
+            {unlockedCount} / {BADGES_LIST.length}
           </span>
         </h2>
 
         <div className="flex items-center gap-1.5 p-1 rounded-sm bg-[#110e0b] border border-[#f2ead8]/12 text-xs">
           {[
-            { id: 'all', label: 'Wszystkie' },
-            { id: 'unlocked', label: 'Zdobyte' },
-            { id: 'locked', label: 'Do zdobycia' },
+            { id: 'all', label: isPl ? 'Wszystkie' : 'All' },
+            { id: 'unlocked', label: isPl ? 'Zdobyte' : 'Unlocked' },
+            { id: 'locked', label: isPl ? 'Do zdobycia' : 'Locked' },
           ].map((f) => (
             <button
               key={f.id}
@@ -225,10 +232,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="text-[#f2ead8]/40">{badge.category}</span>
                 {badge.unlocked ? (
                   <span className="text-[#58c46c] flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Zdobyto
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {isPl ? 'Zdobyto' : 'Unlocked'}
                   </span>
                 ) : (
-                  <span className="text-[#f2ead8]/30">Zablokowane</span>
+                  <span className="text-[#f2ead8]/30">{isPl ? 'Zablokowane' : 'Locked'}</span>
                 )}
               </div>
             </div>

@@ -172,7 +172,8 @@ export const SongsView: React.FC<SongsViewProps> = ({
   onOpenAiStudio,
   earnedStars,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const isPl = language === 'pl';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState<string>('ALL');
 
@@ -337,15 +338,15 @@ export const SongsView: React.FC<SongsViewProps> = ({
                     {song.tempo} BPM
                   </span>
                   <span className="px-2 py-0.5 rounded-sm bg-[#181410] border border-[#f2ead8]/10 text-[#58c46c]">
-                    Strój: {song.tuning}
+                    {isPl ? 'Strój' : 'Tuning'}: {song.tuning}
                   </span>
                   <span className="px-2 py-0.5 rounded-sm bg-[#181410] border border-[#f2ead8]/10 text-[#38bdf8]">
-                    {song.notesCount} nut
+                    {song.notesCount} {isPl ? 'nut' : 'notes'}
                   </span>
 
-                  {/* Pasek opanowania utworu */}
+                  {/* Mastery bar */}
                   <div className="ml-auto flex items-center gap-2 text-[10px] text-[#f2ead8]/60">
-                    <span>Opanowanie: {masteryPct}%</span>
+                    <span>{isPl ? 'Opanowanie' : 'Mastery'}: {masteryPct}%</span>
                     <div className="w-16 h-1.5 bg-[#080605] rounded-full overflow-hidden border border-[#f2ead8]/10">
                       <div
                         className="h-full bg-gradient-to-r from-[#e2b04a] to-[#58c46c] transition-all"

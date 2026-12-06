@@ -23,7 +23,7 @@ export const translations = {
     'menu.play': 'PLAY',
     'menu.playDesc': 'Tour mode, 3D note highway & real-time pitch detection',
     'menu.songs': 'SONGS',
-    'menu.songsDesc': 'Library of 500+ master tracks, filter by difficulty & tuning',
+    'menu.songsDesc': 'Built-in practice tracks & custom chart import, filter by difficulty & tuning',
     'menu.aiStudio': 'AI STUDIO',
     'menu.aiStudioDesc': 'Convert MP3/YouTube to tabs, Demucs v4 stem separation',
     'menu.gear': 'GEAR',
@@ -32,8 +32,8 @@ export const translations = {
     'menu.profileDesc': 'Career stats, earned stars, unlocked badges & achievements',
     'menu.quickJam': 'Quick Jam',
     'menu.calibration': 'Audio Calibration',
-    'menu.importTab': 'Import Guitar Pro',
-    'menu.footerTagline': 'Zero latency in browser • Supports audio interface, USB & microphone',
+    'menu.importTab': 'Import Tab (.json / .txt)',
+    'menu.footerTagline': 'Open-source Web Audio DSP • Supports USB audio interfaces & microphone',
 
     // Songs View
     'songs.title': 'SONG LIBRARY',
@@ -205,7 +205,7 @@ export const translations = {
     'menu.play': 'GRAJ',
     'menu.playDesc': 'Tryb trasy, autostrada nut 3D i detekcja wysokości dźwięku na żywo',
     'menu.songs': 'PIOSENKI',
-    'menu.songsDesc': 'Biblioteka 500+ utworów, filtry według trudności i stroju',
+    'menu.songsDesc': 'Wbudowane utwory ćwiczeniowe i własne taby, filtry trudności i stroju',
     'menu.aiStudio': 'STUDIO AI',
     'menu.aiStudioDesc': 'Konwertuj MP3/YouTube na taby, separacja ścieżek Demucs v4',
     'menu.gear': 'SPRZĘT',
@@ -214,8 +214,8 @@ export const translations = {
     'menu.profileDesc': 'Statystyki kariery, zdobyte gwiazdki, odznaki i osiągnięcia',
     'menu.quickJam': 'Szybki Jam',
     'menu.calibration': 'Kalibracja Audio',
-    'menu.importTab': 'Importuj Guitar Pro',
-    'menu.footerTagline': 'Zero opóźnień w przeglądarce • Obsługa interfejsu audio, USB i mikrofonu',
+    'menu.importTab': 'Importuj Tab (.json / .txt)',
+    'menu.footerTagline': 'Otwarty silnik Web Audio • Obsługa interfejsów audio, USB i mikrofonu',
 
     // Songs View
     'songs.title': 'BIBLIOTEKA PIOSENEK',

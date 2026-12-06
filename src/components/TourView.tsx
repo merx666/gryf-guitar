@@ -3,6 +3,7 @@ import { ArrowLeft, Star, Play, CheckCircle2, Lock, Music2, MessageSquare, MapPi
 import { TOUR_CHAPTERS, TOUR_SONGS } from '../data/tourData';
 import { TourSong } from '../types';
 import { sfx } from '../audio/sfxPlayer';
+import { useTranslation } from '../i18n/LanguageContext';
 
 interface TourViewProps {
   onBack: () => void;
@@ -15,6 +16,8 @@ export const TourView: React.FC<TourViewProps> = ({
   onSelectSong,
   earnedStars,
 }) => {
+  const { language } = useTranslation();
+  const isPl = language === 'pl';
   const [selectedChapterN, setSelectedChapterN] = useState<number>(1);
 
   const currentChapter = TOUR_CHAPTERS.find((c) => c.n === selectedChapterN) || TOUR_CHAPTERS[0];
@@ -40,13 +43,13 @@ export const TourView: React.FC<TourViewProps> = ({
           className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm font-semibold">Menu Główne</span>
+          <span className="text-sm font-semibold">{isPl ? 'Menu Główne' : 'Main Menu'}</span>
         </button>
 
         <div className="flex items-center gap-3 px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
           <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
           <span className="text-sm font-bold text-amber-300">
-            {totalPlayerStars} Zdobytych Gwiazdek
+            {totalPlayerStars} {isPl ? 'Zdobytych Gwiazdek' : 'Stars Earned'}
           </span>
         </div>
       </div>
@@ -166,7 +169,7 @@ export const TourView: React.FC<TourViewProps> = ({
                       className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md active:scale-95"
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />
-                      Graj
+                      {isPl ? 'Graj' : 'Play'}
                     </button>
                   </div>
                 </div>

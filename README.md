@@ -8,8 +8,17 @@
 
 <br/>
 
-**The Open-Source Rocksmith+ for the Web — Real-time 3D Note Highway with Zero Latency & AI Audio-to-Tab**  
-*Plug in your electric guitar via an audio interface or play acoustically into your microphone. 100% Free & Open Source.*
+**The Open-Source Rocksmith+ for the Web — Real-time 3D Note Highway & Web Audio Guitar DSP**  
+*Plug in your electric guitar via a standard USB audio interface or play acoustically into your microphone. 100% Free & MIT Open Source.*
+
+<p>
+  <a href="https://gryfapp.top/"><b>▶ Try the app (gryfapp.top)</b></a> ·
+  <a href="https://gryfapp.top/docs/">Documentation</a> ·
+  <a href="https://gryfapp.top/features/">Features</a> ·
+  <a href="https://github.com/merx666/gryf-guitar">View source</a> ·
+  <a href="https://github.com/merx666/gryf-guitar/issues">Report issue</a> ·
+  <a href="./CONTRIBUTING.md">Contribute</a>
+</p>
 
 [![Build & Test](https://github.com/merx666/gryf-guitar/actions/workflows/deploy.yml/badge.svg)](https://github.com/merx666/gryf-guitar/actions)
 [![Live Demo](https://img.shields.io/badge/Live%20App-gryfapp.top-e0392b?style=flat&logo=googlechrome&logoColor=white)](https://gryfapp.top)

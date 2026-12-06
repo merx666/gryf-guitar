@@ -2,7 +2,54 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gryfapp.top/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/open-source-rocksmith-alternative/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/features/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/guitar-tuner/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/fretboard/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/audio-latency-calibration/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/virtual-amp/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/guitar-pro-tab-import/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/docs/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/faq/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/changelog/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/blog/yin-pitch-detection-web-audio-guitar/</loc>
+    <lastmod>2026-12-06</lastmod>
+  </url>
+  <url>
+    <loc>https://gryfapp.top/blog/usb-audio-interface-vs-mic-browser-guitar/</loc>
+    <lastmod>2026-12-06</lastmod>
   </url>
 </urlset>

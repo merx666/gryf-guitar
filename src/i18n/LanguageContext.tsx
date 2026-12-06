@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { SupportedLang, LanguageInfo, SUPPORTED_LANGUAGES } from './types';
 import { translations, TranslationKey } from './translations';
-import { detectInitialLanguage, detectLanguageFromIp, setStoredLanguage } from './detector';
+import { detectInitialLanguage, setStoredLanguage } from './detector';
 
 interface LanguageContextType {
   language: SupportedLang;
@@ -34,36 +34,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  // W tle: asynchroniczne sprawdzenie geolokalizacji IP (tylko gdy język nie został wykryty lokalnie)
+  // Synchronize <html lang> cleanly without overriding browser language via third-party IP lookups
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.documentElement.lang = language;
     }
-
-    // Jeśli język został już precyzyjnie rozpoznany z przeglądarki lub strefy czasowej, pomijamy zewnętrzne API
-    if (language !== 'en' || !isAutoDetected) {
-      return;
-    }
-
-    let isMounted = true;
-    detectLanguageFromIp()
-      .then((ipLang) => {
-        if (isMounted && ipLang && ipLang !== language) {
-          setLanguageState(ipLang);
-          setStoredLanguage(ipLang, false);
-          if (typeof document !== 'undefined') {
-            document.documentElement.lang = ipLang;
-          }
-        }
-      })
-      .catch(() => {
-        // Cichy fallback przy blokadzie przez AdBlock / brak sieci
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  }, [language]);
 
   // Funkcja translacyjna t('key', { param: val })
   const t = useCallback(

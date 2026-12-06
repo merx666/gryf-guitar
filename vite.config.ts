@@ -1,21 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { generateGryfStaticSeoOutputs } from './scripts/seoStaticPages';
+
+function seoStaticPagesPlugin(): Plugin {
+  return {
+    name: 'gryf-seo-static-pages',
+    closeBundle() {
+      generateGryfStaticSeoOutputs('dist');
+    },
+  };
+}
 
 export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss()],
+  base: '/',
+  plugins: [react(), tailwindcss(), seoStaticPagesPlugin()],
   build: {
     chunkSizeWarningLimit: 1200,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'three-vendor': ['three', '@react-three/fiber', '@react-three/drei'],
-          'postprocessing-vendor': ['postprocessing', '@react-three/postprocessing'],
-          'colyseus-vendor': ['colyseus.js'],
-        },
-      },
-    },
   },
   server: {
     port: 3000,

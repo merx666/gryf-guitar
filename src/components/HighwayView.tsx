@@ -1,11 +1,24 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo, Suspense, lazy } from 'react';
 import { Play, Pause, RotateCcw, ArrowLeft, Flame, Sparkles, CheckCircle2, Box, Layers, SlidersHorizontal } from 'lucide-react';
 import { audio } from '../audio/audioEngine';
 import { sfx } from '../audio/sfxPlayer';
 import { PitchDetectionResult, NoteHit } from '../types';
 import { useTranslation } from '../i18n/LanguageContext';
-import { Highway3DCanvas, ROCKSMITH_STRING_COLORS } from './Highway3DCanvas';
 import { multiplayer } from '../multiplayer/colyseusClient';
+
+const Highway3DCanvas = lazy(() =>
+  import('./Highway3DCanvas').then((m) => ({ default: m.Highway3DCanvas })),
+);
+
+export const STRING_COLORS = [
+  '#e0392b',
+  '#f59e0b',
+  '#3b82f6',
+  '#f97316',
+  '#10b981',
+  '#a855f7',
+];
+export const STRING_NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
 
 interface HighwayViewProps {
   songTitle: string;
@@ -15,9 +28,6 @@ interface HighwayViewProps {
   onExit: () => void;
   onSongComplete?: (score: number, accuracy: number, stars: number) => void;
 }
-
-export const STRING_COLORS = ROCKSMITH_STRING_COLORS;
-export const STRING_NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
 
 // Cząsteczki iskier uderzenia (Physics Plasma Sparks)
 interface SparkParticle {
@@ -682,7 +692,7 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
       const ratio = visualStringIdx / 5;
       const x = rowX1 + rowWidth * ratio;
 
-      const color = STRING_COLORS[note.string];
+      const color = item.missed ? '#52525b' : STRING_COLORS[note.string];
       const isOpen = note.fret === 0;
 
       const gemW = (22 + 28 * p);
@@ -693,7 +703,6 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
         ctx.globalAlpha = 0.15;
       } else if (item.missed) {
         ctx.globalAlpha = 0.25;
-        ctx.filter = 'grayscale(1)';
       }
 
       // Smuga podtrzymania dźwięku (Sustain Ribbon z falowaniem akustycznym)
@@ -917,15 +926,23 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
       {/* Główny obszar Autostrady Nutowej Rocksmith (Three.js WebGL lub Canvas 2D HD) */}
       <div className="relative flex-1 w-full flex items-center justify-center bg-[#060408] overflow-hidden">
         {renderMode === '3d' ? (
-          <Highway3DCanvas
-            currentTime={currentSongTime}
-            notes={activeNotesRef.current}
-            stringVibrations={stringVibrations.current}
-            streak={streak}
-            multiplier={multiplier}
-            tempo={tempo}
-            sparks={sparks3D}
-          />
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center w-full h-full text-xs text-[#f2ead870] font-mono uppercase tracking-widest">
+                Loading 3D Note Highway...
+              </div>
+            }
+          >
+            <Highway3DCanvas
+              currentTime={currentSongTime}
+              notes={activeNotesRef.current}
+              stringVibrations={stringVibrations.current}
+              streak={streak}
+              multiplier={multiplier}
+              tempo={tempo}
+              sparks={sparks3D}
+            />
+          </Suspense>
         ) : (
           <canvas ref={canvasRef} width={1080} height={680} className="w-full h-full max-w-6xl object-contain" />
         )}

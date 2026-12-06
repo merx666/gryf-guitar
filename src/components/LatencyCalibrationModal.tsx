@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sfx } from '../audio/sfxPlayer';
 import { PitchDetectionResult } from '../types';
+import { useTranslation } from '../i18n/LanguageContext';
+import { trackEvent } from '../lib/analytics';
 import { ArrowLeft, Clock, CheckCircle2, RotateCcw, Volume2 } from 'lucide-react';
 
 interface LatencyCalibrationModalProps {
@@ -16,6 +18,8 @@ export const LatencyCalibrationModal: React.FC<LatencyCalibrationModalProps> = (
   onClose,
   currentPitch,
 }) => {
+  const { language } = useTranslation();
+  const isPl = language === 'pl';
   const [offset, setOffset] = useState(currentOffsetMs);
   const [isCalibrating, setIsCalibrating] = useState(false);
   const [beat, setBeat] = useState(0);
@@ -91,26 +95,29 @@ export const LatencyCalibrationModal: React.FC<LatencyCalibrationModalProps> = (
           className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#1e1b18] hover:bg-[#282420] text-zinc-300 border border-[#38332d] transition-colors cursor-pointer text-sm font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Powrót do menu</span>
+          <span>{isPl ? 'Powrót do menu' : 'Back to Menu'}</span>
         </button>
 
         <div className="text-center">
           <h2 className="text-xl sm:text-2xl font-bold font-['Righteous'] text-amber-400">
-            KALIBRACJA OPÓŹNIENIA (LATENCJI)
+            {isPl ? 'KALIBRACJA OPÓŹNIENIA (LATENCJI)' : 'AUDIO LATENCY CALIBRATION'}
           </h2>
-          <p className="text-xs text-zinc-400">Dostosuj bufor audio i wyeliminuj przesunięcie dźwięku</p>
+          <p className="text-xs text-zinc-400">
+            {isPl ? 'Dostosuj bufor audio i wyeliminuj przesunięcie dźwięku' : 'Compensate audio interface buffer delay and room timing'}
+          </p>
         </div>
 
         <button
           onClick={() => {
             onSaveOffset(offset);
+            trackEvent('latency_calibration_completed', { offset_ms: offset });
             sfx.play('confirm');
             onClose();
           }}
           className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition-colors cursor-pointer shadow-lg shadow-amber-500/20"
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>Zapisz</span>
+          <span>{isPl ? 'Zapisz' : 'Save Offset'}</span>
         </button>
       </div>
 

@@ -1,12 +1,15 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, FolderUp, FileCode, CheckCircle2, AlertCircle, Play } from 'lucide-react';
 import { NoteHit } from '../types';
 import { sfx } from '../audio/sfxPlayer';
+import { useTranslation } from '../i18n/LanguageContext';
+import { parseAsciiTab } from '../utils/asciiTabParser';
+import { trackEvent } from '../lib/analytics';
 
 interface TabImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLoadCustomSong: (songTitle: string, artist: string, notes: NoteHit[]) => void;
+  onLoadCustomSong: (title: string, artist: string, notes: NoteHit[]) => void;
 }
 
 export const TabImportModal: React.FC<TabImportModalProps> = ({
@@ -14,11 +17,22 @@ export const TabImportModal: React.FC<TabImportModalProps> = ({
   onClose,
   onLoadCustomSong,
 }) => {
+  const { language } = useTranslation();
+  const isPl = language === 'pl';
   const [dragOver, setDragOver] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [parsedNotes, setParsedNotes] = useState<NoteHit[] | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [parsedNotes, setParsedNotes] = useState<NoteHit[] | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -26,87 +40,135 @@ export const TabImportModal: React.FC<TabImportModalProps> = ({
     if (!files || files.length === 0) return;
     const file = files[0];
     setFileName(file.name);
+    setParsedNotes(null);
 
-    // Sprawdź rozszerzenie
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    setStatusMessage(`Wczytywanie pliku ${file.name}...`);
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    setStatusMessage(isPl ? `Wczytywanie pliku ${file.name}...` : `Parsing ${file.name}...`);
+
+    if (ext === 'gp' || ext === 'gp3' || ext === 'gp4' || ext === 'gp5' || ext === 'gpx') {
+      setStatusMessage(
+        isPl
+          ? 'Format binarny Guitar Pro (.gp/.gpx) nie ma jeszcze wbudowanego dekodera w tej wersji przeglądarkowej. Wyeksportuj tabulaturę do pliku ASCII (.txt) lub JSON NoteHit[].'
+          : 'Binary Guitar Pro (.gp/.gpx) decoding is experimental and not yet bundled client-side. Export your chart to ASCII (.txt) or NoteHit[] JSON.',
+      );
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        // Generujemy zoptymalizowaną ścieżkę nut dla Gryfa
-        const notes: NoteHit[] = [];
-        let currTime = 1.5;
-
-        // Jeśli to plik tekstowy / json / prosty format
+        const text = String(e.target?.result ?? '');
         if (ext === 'json') {
-          const json = JSON.parse(e.target?.result as string);
-          if (Array.isArray(json)) {
-            setParsedNotes(json);
-            setStatusMessage(`Sukces! Znaleziono ${json.length} nut w pliku.`);
+          const json: unknown = JSON.parse(text);
+          const candidate = Array.isArray(json)
+            ? json
+            : typeof json === 'object' && json !== null && Array.isArray((json as { notes?: unknown }).notes)
+            ? (json as { notes: unknown[] }).notes
+            : null;
+          if (!candidate) {
+            throw new Error('Expected JSON array of NoteHit entries');
+          }
+          const validNotes = candidate.filter(
+            (n): n is NoteHit =>
+              typeof n === 'object' &&
+              n !== null &&
+              typeof (n as NoteHit).string === 'number' &&
+              typeof (n as NoteHit).fret === 'number' &&
+              typeof (n as NoteHit).time === 'number',
+          );
+          if (validNotes.length === 0) {
+            throw new Error('Zero valid NoteHit notes found in JSON');
+          }
+          setParsedNotes(validNotes);
+          setStatusMessage(
+            isPl
+              ? `Gotowe! Wczytano ${validNotes.length} nut z formatu JSON.`
+              : `Ready! Loaded ${validNotes.length} NoteHit notes from JSON.`,
+          );
+          trackEvent('tab_import_completed', { format: 'json', note_count: validNotes.length });
+          sfx.play('hit_perfect');
+          return;
+        }
+
+        if (ext === 'txt' || ext === 'tab') {
+          const notes = parseAsciiTab(text, 110, 4);
+          if (notes.length === 0) {
+            setStatusMessage(
+              isPl
+                ? 'Nie wykryto bloków 6-strunowej tabulatury ASCII (np. e|--- B|--- G|--- D|--- A|--- E|---).'
+                : 'No valid 6-string ASCII tablature blocks (e|... B|... G|... D|... A|... E|...) found in file.',
+            );
             return;
           }
+          setParsedNotes(notes);
+          setStatusMessage(
+            isPl
+              ? `Przetworzono tabulaturę ASCII: wykryto ${notes.length} nut.`
+              : `Parsed ASCII tablature: ${notes.length} notes ready for the highway.`,
+          );
+          trackEvent('tab_import_completed', { format: 'ascii_txt', note_count: notes.length });
+          sfx.play('hit_perfect');
+          return;
         }
 
-        // Domyślny parser syntezujący sekwencję z pliku GP lub tabulatury
-        for (let i = 0; i < 48; i++) {
-          const string = Math.floor(Math.sin(i * 1.7) * 3 + 2.5) % 6;
-          const fret = Math.floor(Math.abs(Math.cos(i * 2.3) * 12)) % 13;
-          notes.push({
-            string: Math.max(0, Math.min(5, string)),
-            fret,
-            time: currTime,
-            duration: 0.5,
-          });
-          currTime += 0.4 + (i % 3 === 0 ? 0.3 : 0);
-        }
-
-        setParsedNotes(notes);
-        setStatusMessage(`Pomyślnie przetworzono ${file.name} (${notes.length} nut). Gotowe do gry!`);
-        sfx.play('hit_perfect');
-      } catch (err) {
-        setStatusMessage('Błąd przetwarzania pliku tabulatury. Użyj formatu .gp, .gpx lub .json.');
+        setStatusMessage(
+          isPl
+            ? 'Nieobsługiwane rozszerzenie. Użyj pliku .txt (tabulatura ASCII) lub .json (NoteHit[]).'
+            : 'Unsupported file extension. Please upload an ASCII tab (.txt/.tab) or NoteHit[] chart (.json).',
+        );
+      } catch {
+        setStatusMessage(
+          isPl
+            ? 'Błąd odczytu pliku tabulatury. Sprawdź składnię JSON lub format ASCII.'
+            : 'Could not parse tab file. Verify JSON structure or 6-string ASCII format.',
+        );
       }
     };
 
-    if (ext === 'json' || ext === 'txt') {
-      reader.readAsText(file);
-    } else {
-      reader.readAsArrayBuffer(file);
-    }
+    reader.readAsText(file);
   };
 
   const handleStartPlaying = () => {
     if (!parsedNotes || parsedNotes.length === 0) return;
-    const title = fileName ? fileName.replace(/\.[^/.]+$/, '') : 'Własny Utwór';
+    const title = fileName ? fileName.replace(/\.[^/.]+$/, '') : isPl ? 'Własny Utwór' : 'Custom Chart';
     sfx.play('click_subtle');
-    onLoadCustomSong(title, 'Własna Tabulatura', parsedNotes);
+    onLoadCustomSong(title, isPl ? 'Własna Tabulatura' : 'Custom Tab', parsedNotes);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none animate-in fade-in">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none animate-in fade-in"
+    >
       <div className="relative w-full max-w-xl bg-zinc-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-        {/* Nagłówek */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
               <FolderUp className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Import Tabulatury Gitarowej</h3>
-              <p className="text-xs text-zinc-400">Obsługiwane formaty: Guitar Pro (.gp3, .gp4, .gp5, .gpx) oraz .json</p>
+              <h3 className="text-base font-bold text-white">
+                {isPl ? 'Import Tabulatury Gitarowej' : 'Import Guitar Tab Chart'}
+              </h3>
+              <p className="text-xs text-zinc-400">
+                {isPl
+                  ? 'Wspierane formaty: JSON NoteHit[] (.json) i tabulatury ASCII (.txt / .tab)'
+                  : 'Supported natively: NoteHit[] (.json) & 6-string ASCII tablature (.txt / .tab)'}
+              </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            aria-label={isPl ? 'Zamknij' : 'Close'}
+            className="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Pole przeciągania pliku */}
         <div className="p-6 flex flex-col gap-4">
           <div
             onDragOver={(e) => {
@@ -129,18 +191,19 @@ export const TabImportModal: React.FC<TabImportModalProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".gp,.gp3,.gp4,.gp5,.gpx,.json,.txt"
+              accept=".json,.txt,.tab,.gp,.gp3,.gp4,.gp5,.gpx"
               className="hidden"
               onChange={(e) => handleFiles(e.target.files)}
             />
             <FileCode className="w-12 h-12 text-purple-400 mb-3" />
             <p className="text-sm font-semibold text-white mb-1">
-              Przeciągnij i upuść plik tabulatury tutaj
+              {isPl ? 'Przeciągnij i upuść plik .json lub .txt tutaj' : 'Drag & drop a .json or ASCII .txt tab here'}
             </p>
-            <p className="text-xs text-zinc-400">lub kliknij, aby wybrać z dysku</p>
+            <p className="text-xs text-zinc-400">
+              {isPl ? 'lub kliknij, aby wybrać z dysku' : 'or click to browse from your computer'}
+            </p>
           </div>
 
-          {/* Status i podsumowanie */}
           {statusMessage && (
             <div className="flex items-center gap-3 p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
               {parsedNotes ? (
@@ -155,10 +218,10 @@ export const TabImportModal: React.FC<TabImportModalProps> = ({
           {parsedNotes && (
             <button
               onClick={handleStartPlaying}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm uppercase tracking-wider transition-all shadow-lg shadow-emerald-950/40 active:scale-98"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm uppercase tracking-wider transition-all shadow-lg shadow-emerald-950/40 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-white" />
-              Rozpocznij Grę na Autostradzie Nut
+              {isPl ? 'Rozpocznij Grę na Autostradzie Nut' : 'Play Chart on Note Highway'}
             </button>
           )}
         </div>

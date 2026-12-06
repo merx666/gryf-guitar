@@ -1,10 +1,11 @@
 import React, { useRef, useEffect } from 'react';
 import { ScreenName, PlayerRank, PitchDetectionResult, UserProfile } from '../types';
-import { Sliders, Music, Award, Flame, Sparkles, Volume2, User, Crown, LogIn } from 'lucide-react';
+import { Sliders, Music, Volume2 } from 'lucide-react';
 import { sfx } from '../audio/sfxPlayer';
 import { useTranslation } from '../i18n/LanguageContext';
 import { LanguageSelector } from './LanguageSelector';
 import { getRankTitle } from '../data/badgesData';
+import { trackEvent } from '../lib/analytics';
 
 export interface HeaderProps {
   currentScreen: ScreenName;
@@ -70,10 +71,33 @@ export const Header: React.FC<HeaderProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
     let frame = 0;
-    let animId: number;
+    let animId = 0;
+
+    const drawStaticLine = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 2;
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      grad.addColorStop(0, '#ff8a1e');
+      grad.addColorStop(1, '#e0392b');
+      ctx.strokeStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height / 2);
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    };
+
+    if (!isMic || prefersReducedMotion || (typeof document !== 'undefined' && document.hidden)) {
+      drawStaticLine();
+      return;
+    }
 
     const render = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.lineWidth = 2.5;
 
@@ -84,8 +108,8 @@ export const Header: React.FC<HeaderProps> = ({
 
       ctx.beginPath();
       for (let x = 0; x < canvas.width; x += 3) {
-        const freq = isMic ? 0.15 : 0.08;
-        const amp = isMic && pitch?.detected ? 12 : 5;
+        const freq = 0.15;
+        const amp = pitch?.detected ? 12 : 5;
         const y = canvas.height / 2 + Math.sin(x * freq + frame * 0.08) * amp;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -97,7 +121,9 @@ export const Header: React.FC<HeaderProps> = ({
     };
 
     render();
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+    };
   }, [isMic, pitch]);
 
   return (
@@ -179,43 +205,8 @@ export const Header: React.FC<HeaderProps> = ({
         )}
       </div>
 
-      {/* Prawa strona: Studio AI PRO, Skróty, Konto i Odznaka Profilu */}
+      {/* Prawa strona: Narzędzia, i18n, GitHub & Ranga Profilu */}
       <div className="flex items-center gap-2.5">
-        {/* Przycisk Studia AI PRO */}
-        <button
-          onClick={() => {
-            sfx.play('select');
-            onNavigate('aistudio');
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-sm border text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-            currentScreen === 'aistudio'
-              ? 'bg-[#e2b04a] text-black border-[#e2b04a] shadow-lg shadow-amber-950/40'
-              : 'bg-[#18130d] text-[#e2b04a] border-[#e2b04a55] hover:bg-[#e2b04a22]'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{t('header.aiStudio')}</span>
-        </button>
-
-        {/* Status Gryf PRO lub Przycisk Ulepsz */}
-        {userProfile?.tier === 'pro' || userProfile?.tier === 'lifetime' ? (
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#e2b04a]/20 border border-[#e2b04a]/50 text-[#e2b04a] text-[11px] font-['Barlow_Condensed'] font-black uppercase tracking-wider shadow-[0_0_10px_rgba(226,176,74,0.3)]">
-            <Crown className="w-3.5 h-3.5 fill-[#e2b04a]" />
-            <span>{userProfile.tier === 'lifetime' ? t('header.founder') : t('header.pro')}</span>
-          </div>
-        ) : (
-          <button
-            onClick={() => {
-              sfx.play('select');
-              if (onOpenProUpgrade) onOpenProUpgrade();
-            }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#e0392b] hover:bg-[#c93226] text-white text-[11px] font-['Barlow_Condensed'] font-black uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_15px_rgba(224,57,43,0.4)] animate-pulse"
-          >
-            <Crown className="w-3 h-3 fill-white" />
-            <span>{t('header.upgradePro')}</span>
-          </button>
-        )}
-
         {/* Stroik */}
         <button
           onClick={() => {
@@ -245,43 +236,18 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Przełącznik języka (Global i18n Selector) */}
         <LanguageSelector />
 
-        {/* Logowanie / Avatar Użytkownika */}
-        {userProfile ? (
-          <div
-            onClick={() => {
-              sfx.play('select');
-              if (onOpenAuth) onOpenAuth();
-            }}
-            className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-sm bg-[#181410] border border-[#f2ead821] hover:border-[#e2b04a] transition-all cursor-pointer"
-            title={`Logged in as ${userProfile.name} (${userProfile.provider})`}
-          >
-            {userProfile.avatarUrl ? (
-              <img
-                src={userProfile.avatarUrl}
-                alt={userProfile.name}
-                className="w-5 h-5 rounded-full object-cover border border-[#e2b04a]"
-              />
-            ) : (
-              <div className="w-5 h-5 rounded-full bg-[#e2b04a]/20 border border-[#e2b04a] flex items-center justify-center text-[10px] font-bold text-[#e2b04a]">
-                {userProfile.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span className="text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[#f2ead8] max-w-[90px] truncate hidden sm:inline">
-              {userProfile.name}
-            </span>
-          </div>
-        ) : (
-          <button
-            onClick={() => {
-              sfx.play('select');
-              if (onOpenAuth) onOpenAuth();
-            }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#1a1612] hover:bg-[#241e18] border border-[#f2ead8]/20 hover:border-[#f2ead8]/50 text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[#f2ead8] transition-all cursor-pointer"
-          >
-            <LogIn className="w-3.5 h-3.5 text-[#e2b04a]" />
-            <span>{t('header.login')}</span>
-          </button>
-        )}
+        {/* GitHub Open-Source Link */}
+        <a
+          href="https://github.com/merx666/gryf-guitar"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => trackEvent('github_star_click', { placement: 'header' })}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-[#14110e] hover:bg-[#1e1a16] border border-[#f2ead821] hover:border-[#e2b04a] text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[#f2ead8] transition-colors"
+          title="View source and star merx666/gryf-guitar on GitHub"
+        >
+          <span className="text-[#e2b04a]" aria-hidden="true">★</span>
+          <span className="hidden sm:inline">GitHub</span>
+        </a>
 
         {/* Wizytówka Rangi i Kariery */}
         <button

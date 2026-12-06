@@ -159,7 +159,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
           className="flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#110e0b] hover:bg-[#1a1612] text-[#f2ead8]/80 hover:text-white border border-[#f2ead8]/15 hover:border-[#e0392b] transition-all cursor-pointer font-['Barlow_Condensed'] uppercase tracking-wider text-sm font-bold shadow-md"
         >
           <ArrowLeft className="w-4 h-4 text-[#e0392b]" />
-          <span>Powrót do menu</span>
+          <span>{t('tuner.close')}</span>
         </button>
 
         <div className="text-center">
@@ -268,10 +268,10 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
                     isInTune ? 'text-[#58c46c]' : isClose ? 'text-[#e2b04a]' : 'text-[#f2ead8]'
                   }`}
                 >
-                  {currentPitch.cents > 0 ? `+${currentPitch.cents}` : currentPitch.cents} centów
+                  {currentPitch.cents > 0 ? `+${currentPitch.cents}` : currentPitch.cents} {t('tuner.cents')}
                 </span>
               ) : (
-                <span className="text-[#f2ead8]/40 text-xs font-['Barlow']">Czekam na sygnał audio...</span>
+                <span className="text-[#f2ead8]/40 text-xs font-['Barlow']">{t('tuner.micInactive')}</span>
               )}
             </div>
 
