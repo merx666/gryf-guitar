@@ -1,36 +1,127 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0907" />
-    <title>Gryf — Interaktywna Szkoła Gry na Gitarze</title>
-    <meta name="description" content="Gryf — podłącz gitarę lub graj przed mikrofonem. Ucz się gry na autostradzie nutowej w czasie rzeczywistym z zerową latencją." />
+    <title>Gryf — Open-Source Web Guitar Trainer &amp; 3D Note Highway</title>
+    <meta name="description" content="Play real electric or acoustic guitar in your browser. 3D note highway, YIN pitch detection, strobe tuner, and latency calibration. Free &amp; MIT open source." />
+    <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/logo-icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="canonical" href="https://gryfapp.top/" />
 
     <!-- Open Graph / Facebook / Discord / LinkedIn -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gryf" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="pl_PL" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="pt_BR" />
     <meta property="og:url" content="https://gryfapp.top/" />
-    <meta property="og:title" content="Gryf — The Open-Source Rocksmith+ for the Web" />
-    <meta property="og:description" content="Play real guitar in any browser with zero lag. 3D Note Highway, Web Audio DSP, AI Demucs Stems & Tabs." />
-    <meta property="og:image" content="https://gryfapp.top/banner-social.svg" />
-    <meta property="og:image:type" content="image/svg+xml" />
+    <meta property="og:title" content="Gryf — Open-Source Web Guitar Trainer &amp; 3D Note Highway" />
+    <meta property="og:description" content="Play real electric or acoustic guitar in your browser. 3D note highway, YIN pitch detection, strobe tuner, and latency calibration. Free &amp; MIT open source." />
+    <meta property="og:image" content="https://gryfapp.top/banner-social.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Gryf open-source browser guitar trainer and 3D note highway" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Gryf — The Open-Source Rocksmith+ for the Web" />
-    <meta name="twitter:description" content="Play real guitar in any browser with zero lag. 3D Note Highway, Web Audio DSP, AI Demucs Stems & Tabs." />
-    <meta name="twitter:image" content="https://gryfapp.top/banner-social.svg" />
+    <meta name="twitter:title" content="Gryf — Open-Source Web Guitar Trainer &amp; 3D Note Highway" />
+    <meta name="twitter:description" content="Play real electric or acoustic guitar in your browser. 3D note highway, YIN pitch detection, strobe tuner, and latency calibration. Free &amp; MIT open source." />
+    <meta name="twitter:image" content="https://gryfapp.top/banner-social.png" />
+    <meta name="twitter:image:alt" content="Gryf open-source browser guitar trainer and 3D note highway" />
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://gryfapp.top/#website",
+          "name": "Gryf",
+          "alternateName": "Gryf Guitar",
+          "url": "https://gryfapp.top/",
+          "inLanguage": "en"
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://gryfapp.top/#app",
+          "name": "Gryf",
+          "url": "https://gryfapp.top/",
+          "description": "Free open-source browser-based guitar learning platform with a 3D Three.js and 2D note highway, Web Audio YIN pitch detection, chromatic strobe tuner, 15-fret interactive scale explorer, and 90 BPM latency calibration.",
+          "applicationCategory": "EducationalApplication",
+          "applicationSubCategory": "Guitar Learning & Web Audio DSP",
+          "operatingSystem": "Any (Web Browser)",
+          "browserRequirements": "Requires Web Audio API (AudioWorklet), WebGL, and microphone or USB audio interface access.",
+          "softwareVersion": "1.0.0",
+          "license": "https://opensource.org/licenses/MIT",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "screenshot": "https://gryfapp.top/banner-social.png",
+          "featureList": [
+            "Real-time 3D WebGL and 2D Canvas note highway with 0.5x/0.75x/1.0x practice speeds",
+            "Raw Web Audio YIN pitch detection (70–1400 Hz) with 50/60 Hz hum high-pass filter and RMS noise gate",
+            "24-segment chromatic strobe tuner with E2–E4 waveguide reference tones",
+            "Interactive 15-fret fretboard and 6-scale atlas with AudioWorklet Karplus-Strong synthesis",
+            "90 BPM 8-hit audio latency calibration wizard (-150 ms to +150 ms offset)",
+            "Custom JSON NoteHit[] chart import and local progress persistence"
+          ],
+          "author": {
+            "@type": "Person",
+            "name": "merx666",
+            "url": "https://github.com/merx666"
+          },
+          "sameAs": [
+            "https://github.com/merx666/gryf-guitar"
+          ]
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": "https://gryfapp.top/#source",
+          "name": "gryf-guitar",
+          "codeRepository": "https://github.com/merx666/gryf-guitar",
+          "programmingLanguage": ["TypeScript", "React", "Three.js", "Web Audio API"],
+          "license": "https://opensource.org/licenses/MIT",
+          "targetProduct": {
+            "@id": "https://gryfapp.top/#app"
+          }
+        }
+      ]
+    }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Big+Shoulders+Display:wght@700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
   </head>
   <body class="bg-[#0b0907] text-[#f2ead8] font-['Barlow'] antialiased overflow-x-hidden selection:bg-[#e0392b] selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <main style="max-width:860px;margin:0 auto;padding:48px 24px;line-height:1.6;">
+        <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#e2b04a;">MIT Open Source · Web Audio + Three.js</p>
+        <h1 style="font-size:40px;line-height:1.1;margin:8px 0 16px;">Gryf — Free Open-Source Browser Guitar Learning App &amp; 3D Note Highway</h1>
+        <p>Plug any electric guitar or bass into a standard USB audio interface, or play an acoustic guitar near your microphone. Gryf runs real-time YIN pitch detection (70–1400 Hz) locally in your browser with zero proprietary cable or native install required.</p>
+        <h2>Included Tools</h2>
+        <ul>
+          <li>Real-time 3D WebGL and 2D Canvas note highway with 0.5x, 0.75x, and 1.0x practice speeds</li>
+          <li>24-segment chromatic strobe tuner with E2–E4 waveguide reference tones</li>
+          <li>Interactive 15-fret scale explorer across 12 roots and 6 scales</li>
+          <li>90 BPM 8-hit latency calibration wizard (-150 ms to +150 ms manual offset)</li>
+          <li>Custom JSON NoteHit[] chart import and local progress tracking</li>
+        </ul>
+        <p><a href="https://github.com/merx666/gryf-guitar" style="color:#e2b04a;">View source on GitHub (merx666/gryf-guitar)</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
