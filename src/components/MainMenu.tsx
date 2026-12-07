@@ -270,8 +270,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           aria-label={t('menu.gear')}
         >
           <img
-            src={`${import.meta.env.BASE_URL}menu/stage-chrome.webp`}
-            alt={isPl ? 'Scena Chrom' : 'Stage Chrome'}
+            src={`${import.meta.env.BASE_URL}menu/stage-forge.webp`}
+            alt={isPl ? 'Scena Kuźnia' : 'Stage Forge'}
             className="slice-still"
             draggable={false}
           />
