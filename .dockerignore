@@ -1,0 +1,7 @@
+.git
+.qa
+dist
+node_modules
+docs
+.env*
+gryf-local

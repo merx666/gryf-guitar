@@ -1,0 +1,21 @@
+gryf-privacy {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px 12px;
+  padding:6px 12px; flex:none; background:#15110d; color:#f2ead8;
+  font: 13px/1.4 system-ui,sans-serif; border-top:1px solid #f2ead821;
+}
+gryf-privacy button, .ad-settings button {
+  font:inherit; font-weight:600; color:#f2ead8; background:#241f1a; border-radius:5px;
+  padding:5px 12px; border:1px solid #796655; cursor:pointer;
+}
+gryf-privacy a { color:#f3c770; text-decoration:underline; }
+gryf-privacy button:hover, .ad-settings button:hover { border-color:#f3c770; }
+.guide-slot {
+  height:290px; margin:48px auto; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:6px; line-height:1.45;
+}
+.guide-slot div { max-width:460px; padding:20px; background:#191510; border-left:3px solid #e2b04a; }
+.guide-slot strong { color:#f3c770; }
+.guide-slot p { margin:8px 0 0; }
+.guide-slot small { font:13px/18px system-ui,sans-serif; }
+.ad-settings { text-align:center; padding:12px; min-height:68px; }
+.ad-settings button { margin:4px; }

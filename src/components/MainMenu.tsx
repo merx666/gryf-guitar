@@ -101,8 +101,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   </span>
                   <span className="menu-item-desc">
                     {isPl
-                      ? 'Ucz się gry od zera w 8 rozdziałach od garażu po scenę festiwalową'
-                      : 'Learn progressively across 8 chapters and 14 structured guitar milestones'}
+                      ? 'Wybierz ćwiczenie i śledź postępy na trasie'
+                      : 'Start with a practice track and follow your progress through the tour'}
                   </span>
                 </button>
 
@@ -463,8 +463,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </section>
       </div>
 
+      {React.createElement('gryf-privacy', { lang: language, key: language })}
       {/* Honest Footer Bar */}
-      <footer className="w-full flex flex-wrap items-center justify-between gap-3 px-8 py-3 bg-[#0b0907] border-t border-[#f2ead821] text-xs text-[#f2ead870] font-['Barlow_Condensed'] uppercase tracking-wider">
+      <footer className="app-footer w-full flex flex-wrap items-center justify-between gap-3 px-8 py-3 bg-[#0b0907] border-t border-[#f2ead821] text-xs text-[#f2ead870] font-['Barlow_Condensed'] uppercase tracking-wider">
         <div className="flex items-center gap-2">
           <span className="px-1.5 py-0.5 rounded bg-[#1e1b18] border border-[#f2ead821] text-[#f2ead8] font-mono text-[10px]">
             MIT

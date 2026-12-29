@@ -3,10 +3,12 @@
  * Emits self-contained fast-FCP static pages into dist/<slug>/index.html and keeps dist/sitemap.xml complete.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { adsText, supportLink, affiliateLinks, guideSlot, adSettings } from './guideMonetization';
 import { join } from 'node:path';
 
 const BASE_URL = 'https://gryfapp.top';
 const BUILD_DATE = '2026-12-06';
+const UPDATED = '2026-12-29';
 
 interface GryfSeoPage {
   slug: string;
@@ -36,6 +38,31 @@ function safeJsonLd(obj: unknown): string {
 
 const GRYF_SEO_PAGES: GryfSeoPage[] = [
   {
+    slug: 'privacy',
+    title: 'Privacy, consent and contact — Gryf Guitar',
+    description: 'How Gryf handles microphone audio, local progress, optional Umami analytics, advertising choices and contact requests.',
+    eyebrow: 'Updated 29 December 2026',
+    h1: 'Privacy and your choices',
+    breadcrumb: 'Privacy',
+    schemaType: 'WebPage',
+    ctaHref: '/',
+    ctaLabel: 'Return to Gryf',
+    bodyHtml: `
+      <h2>Guitar audio stays on your device</h2>
+      <p>Gryf processes microphone or USB input in this browser when you turn on audio. We do not upload recordings, notes you play, imported files or audio samples. Revoke microphone permission in your browser’s site settings. The practice app contains no advertising scripts.</p>
+      <h2>What your browser stores</h2>
+      <p>Language, progress, stars and practice scores are stored locally to provide the features you use. Clearing this site’s data resets them. The local analytics choice expires after 180 days. You can change it below or in the main menu. Refusing has no effect on practice.</p>
+      <h2>Optional Umami analytics</h2>
+      <p>With your consent, our site sends page paths without queries, referring origins and counts of visits, tool launches, tuner use, game starts, imports and selected navigation actions to Umami via this domain. No advertising cookies or personal account ID are used for this measurement. A local timestamp estimates returning visits after a gap of 30 minutes. Withdrawing stops future measurement and removes that timestamp.</p>
+      <p>Our servers receive IP addresses and browser headers to deliver pages. Umami can derive approximate country, device and visit statistics from these requests. We do not send audio, pitch values, filenames or precise location to Umami.</p>
+      <h2>Advertising and external links</h2>
+      <p>Google AdSense is disabled by default. Only designated articles can request ads after a separate choice through Cookiebot CMP. You may refuse or withdraw using the advertising controls when enabled. Cookiebot records preferences. Google and its partners may use cookies, IP addresses, identifiers and browsing activity to select, personalise and measure ads, including across sites. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">Google’s use of partner data</a> and <a href="https://myadcenter.google.com/" rel="noreferrer">My Ad Center</a>.</p>
+      <p>Monetag is inactive. A verification file is hosted without registering its service worker, requesting notifications or sending data to Monetag. Any future activation requires a new review and consent. Support and marked affiliate links open third-party sites with their own policies. Purchases through affiliate links may earn us a commission.</p>
+      <h2>Contact and rights</h2>
+      <p>Gryf is maintained by <a href="https://github.com/merx666" rel="noreferrer">merx666</a>. Use <a href="https://github.com/merx666/gryf-guitar/issues" rel="noreferrer">GitHub Issues</a> for public product questions only. Never post personal data there. You may request access, correction, restriction, portability or erasure where applicable, object to processing and complain to your local data protection authority. Withdrawing consent does not change the lawfulness of prior processing.</p>
+    `,
+  },
+  {
     slug: 'open-source-rocksmith-alternative',
     title: 'Open-Source Rocksmith+ Alternative for the Web — Gryf Guitar',
     description:
@@ -48,10 +75,12 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     ctaLabel: 'Launch Gryf & Pick a Song',
     bodyHtml: `
       <p>Gryf is an MIT-licensed browser guitar and bass learning platform built with React 19, Three.js, and the Web Audio API. Connect any electric guitar through a standard USB audio interface, or practice acoustically near your microphone—without proprietary dongles, subscriptions, or native installers.</p>
+      <h2>What transfers from Rocksmith practice?</h2>
+      <p>Start with one short exercise you wrote yourself. <a href="/guitar-pro-tab-import/">Import a six-line ASCII tab</a>, slow the highway to half speed and compare ten repeated notes at the same tempo. If every attack looks late, <a href="/audio-latency-calibration/">calibrate the input</a> before changing your picking technique. Gryf is independent of Ubisoft and does not provide access to a Rocksmith library or transfer purchases.</p>
       <h2>How Gryf Differs From Proprietary Subscriptions</h2>
       <ul>
         <li><strong>Zero Proprietary Hardware Lock-In:</strong> Works with any standard USB audio interface (Focusrite Scarlett, Behringer UMC, Audient) or laptop/desktop microphone via standard <code>getUserMedia</code> audio constraints.</li>
-        <li><strong>Zero-Latency Local DSP:</strong> Runs fundamental pitch extraction locally in your browser (70–1400 Hz YIN algorithm) with manual latency calibration from -150 ms to +150 ms.</li>
+        <li><strong>Local processing:</strong> Runs fundamental pitch extraction locally in your browser (70–1400 Hz YIN algorithm) with manual latency calibration from -150 ms to +150 ms.</li>
         <li><strong>Dual 3D WebGL &amp; 2D Canvas Modes:</strong> Switch between perspective Three.js note highway and low-overhead Canvas 2D rendering, with 0.5x, 0.75x, and 1.0x practice speeds.</li>
         <li><strong>Open Source &amp; Extensible:</strong> Inspect every audio node, import your own <code>NoteHit[]</code> JSON or 6-string ASCII tablatures, and save progress locally without mandatory cloud accounts.</li>
       </ul>
@@ -80,11 +109,11 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
       <h2>Real-Time Pitch Detection Engine</h2>
       <p>The Web Audio pipeline disables browser echo cancellation, noise suppression, and auto-gain control so raw harmonic transients reach the 8192-sample FFT/YIN pitch analyzer cleanly across guitar and bass ranges (70–1400 Hz).</p>
       <h2>3D &amp; 2D Note Highway</h2>
-      <p>Practice across 14 structured Tour songs and 8 classic rock/blues/metal charts, or load custom JSON / ASCII tabs. Adjust playback tempo between <code>0.5x</code>, <code>0.75x</code>, and <code>1.0x</code> while viewing Perfect, Good, and Miss timing feedback.</p>
+      <p>Practice across 6 Tour entries and 8 classic rock/blues/metal charts, or load custom JSON / ASCII tabs. Adjust playback tempo between <code>0.5x</code>, <code>0.75x</code>, and <code>1.0x</code> while viewing Perfect, Good, and Miss timing feedback.</p>
       <h2>Chromatic Tuner, Fretboard &amp; Virtual Rig</h2>
       <ul>
         <li><a href="/guitar-tuner/">Chromatic Strobe Tuner</a> with live mini waveform oscilloscope and playable E2–E4 reference notes.</li>
-        <li><a href="/fretboard/">Fretboard Atlas</a> covering Minor Pentatonic, Blues, Major, Natural Minor, Dorian, and Mixolydian across all 12 roots.</li>
+        <li><a href="/fretboard/">Fretboard Atlas</a> covering Minor Pentatonic, Blues, Major, Natural Minor, Dorian, and Major Pentatonic across all 12 roots.</li>
         <li><a href="/virtual-amp/">Virtual Tube Amp Simulator</a> with 50 Hz hum reduction, noise gate, BBD stereo chorus, and tape delay.</li>
       </ul>
     `,
@@ -93,7 +122,7 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     slug: 'guitar-tuner',
     title: 'Free Online Chromatic Strobe Guitar Tuner — Gryf',
     description:
-      'Tune electric, acoustic guitar, or bass in your browser with 0.1 Hz YIN precision, 24-segment strobe dial, oscilloscope trace, and playable E2–E4 reference strings.',
+      'Tune a six-string guitar online with a microphone or USB interface. Play E A D G B E reference tones and check whether each note is sharp or flat.',
     eyebrow: 'Web Audio Tool',
     h1: 'Free Chromatic Strobe Guitar Tuner in Your Browser.',
     breadcrumb: 'Guitar Tuner',
@@ -102,9 +131,12 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     ctaLabel: 'Open Strobe Tuner Now',
     bodyHtml: `
       <p>Launch Gryf’s built-in 24-segment chromatic strobe tuner using your USB audio interface or built-in microphone with zero ads or sign-ups.</p>
+      <h2>How to tune in standard E</h2>
+      <p>Open Tuner, choose Enable mic and grant microphone access when prompted. Pluck the thickest string on its own, let the initial attack settle and aim for E2. Mute the other strings with your picking hand. Adjust the peg a little at a time, then repeat for A2, D3, G3, B3 and E4. With the microphone off, select a string to hear its reference pitch.</p>
+      <p>The detector starts around 70 Hz. The low E of a standard four-string bass is below that range. If a guitar jumps between two readings, <a href="/blog/yin-pitch-detection-web-audio-guitar/">check for overtones and background sound</a>.</p>
       <h2>Tuner Capabilities</h2>
       <ul>
-        <li>Real-time frequency detection from 70 Hz to 1400 Hz using YIN/ACF2+ analysis over an 8192-sample FFT buffer.</li>
+        <li>Real-time frequency detection from 70 Hz to 1400 Hz using YIN analysis over an 8192-sample FFT buffer.</li>
         <li>Live cent deviation bar (-50¢ to +50¢) with automatic closest Standard E string highlighting.</li>
         <li>Live mini time-domain waveform oscilloscope for checking pickup clipping and signal floor.</li>
         <li>Click-to-hear E2 (82.4 Hz), A2 (110 Hz), D3 (146.8 Hz), G3 (196 Hz), B3 (246.9 Hz), and E4 (329.6 Hz) Karplus-Strong reference tones.</li>
@@ -115,7 +147,7 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     slug: 'fretboard',
     title: 'Interactive Guitar Fretboard & Scale Explorer — Gryf',
     description:
-      'Visualize minor pentatonic, blues, major, dorian, and mixolydian shapes across 15 frets and 12 root keys with clickable Karplus-Strong string audio playback.',
+      'Visualize minor pentatonic, blues, major, dorian, and major pentatonic shapes across 15 frets and 12 root keys with clickable Karplus-Strong string audio playback.',
     eyebrow: 'Interactive Scale Atlas',
     h1: 'Interactive Guitar Fretboard & Scale Explorer.',
     breadcrumb: 'Fretboard Explorer',
@@ -124,10 +156,12 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     ctaLabel: 'Open Fretboard Atlas',
     bodyHtml: `
       <p>Learn scale intervals across frets 0–15 with clear root-note vs. scale-degree highlighting and instant synthesized acoustic playback on every note click.</p>
+      <h2>Play your first A minor pentatonic pattern</h2>
+      <p>Choose A and minor pentatonic. Play frets 5 and 8 on the low E string, then 5 and 7 on the A string and 5 and 7 on the D string. The notes are A, C, D, E, G and A. Click each dot to hear the target, then play the pattern backwards without the screen. Switch to A blues to find the extra E-flat at fret 6 on the A string.</p>
       <h2>Supported Root Notes &amp; Modes</h2>
       <ul>
         <li><strong>12 Chromatic Roots:</strong> C through B including sharp intervals.</li>
-        <li><strong>6 Essential Guitar Scales:</strong> Minor Pentatonic, Blues Scale, Major (Ionian), Natural Minor (Aeolian), Dorian, and Mixolydian.</li>
+        <li><strong>6 Essential Guitar Scales:</strong> Minor Pentatonic, Blues Scale, Major (Ionian), Natural Minor (Aeolian), Dorian, and Major Pentatonic.</li>
         <li><strong>Color-Coded Strings:</strong> Follows familiar Rocksmith-style E-A-D-G-B-e visual string coloring for fast transfer onto the 3D highway.</li>
       </ul>
     `,
@@ -290,24 +324,27 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
   },
   {
     slug: 'blog/yin-pitch-detection-web-audio-guitar',
-    title: 'Zero-Latency Browser Guitar Pitch Detection: YIN & AudioWorklet',
+    title: 'Guitar Pitch Detection in a Browser with YIN and Web Audio',
     description:
       'How Gryf tracks electric and acoustic guitar notes from 70 Hz to 1400 Hz inside a web browser using raw Web Audio streams, YIN difference functions, and calibration.',
     eyebrow: 'Engineering Deep Dive',
-    h1: 'How Zero-Latency Guitar Pitch Detection Works in the Browser.',
+    h1: 'How a browser estimates the note you play',
     breadcrumb: 'YIN Pitch Detection',
     schemaType: 'TechArticle',
     ctaHref: '/?tool=tuner',
     ctaLabel: 'Test the YIN Detector in Tuner',
     bodyHtml: `
       <p><em>Published ${BUILD_DATE} · Web Audio DSP Architecture</em></p>
-      <p>When most web apps request microphone permission via <code>navigator.mediaDevices.getUserMedia</code>, browsers enable voice-call filters by default: echo cancellation, noise suppression, and auto-gain control. Those algorithms flatten sustained guitar overtones and notch steady fundamental notes out of the signal within half a second.</p>
+      <p>When most web apps request microphone permission via <code>navigator.mediaDevices.getUserMedia</code>, browsers enable voice-call filters by default: echo cancellation, noise suppression, and auto-gain control. These filters can change a sustained note, especially when the room is quiet.</p>
       <h2>Step 1: Capturing Raw Unprocessed Instrument Audio</h2>
       <p>Gryf explicitly disables <code>echoCancellation</code>, <code>noiseSuppression</code>, and <code>autoGainControl</code> so the magnetic pickup or soundhole mic delivers unmangled waveform peaks into an 8192-sample <code>AnalyserNode</code> and optional high-pass 50 Hz mains filter.</p>
       <h2>Step 2: Why Autocorrelation Needs YIN</h2>
       <p>Naive autocorrelation frequently snaps onto the second harmonic (octave-up errors on low E2 at 82.4 Hz) because upper overtones on steel strings often carry more instantaneous energy than the fundamental. The YIN cumulative mean normalized difference function penalizes periodic sub-peaks cleanly while parabolic interpolation narrows frequency readings to sub-Hz resolution.</p>
+      <h2>What happens on an open A?</h2>
+      <p>At 48,000 samples per second, a 110 Hz A repeats roughly every 436 samples. A strong second harmonic repeats in 218 samples. The detector compares the waveform with delayed copies and normalises the differences. A short delay with a low difference can still mislead it when a harmonic dominates.</p>
+      <p>For a quick check, mute five strings, pluck A once and watch the reading after the attack. If you see A3 instead of A2, pick farther from the bridge and soften the attack. A stable reading that arrives late suggests a timing problem. A jumping octave points to a pitch problem. Changing a scoring offset can only address the first one.</p>
       <h2>Step 3: Compensating System Round-Trip Latency</h2>
-      <p>Even with lightweight DSP math, OS audio mixers and wireless speakers add scheduling offset. Running Gryf’s <a href="/audio-latency-calibration/">Latency Calibration Wizard</a> aligns scoring windows cleanly to your hardware.</p>
+      <p>Even with lightweight DSP math, OS audio mixers and wireless speakers add scheduling offset. Running Gryf’s <a href="/audio-latency-calibration/">Latency Calibration Wizard</a> aligns scoring windows to your hardware. It cannot remove delay from a Bluetooth monitor.</p>
     `,
   },
   {
@@ -326,21 +363,24 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
       <p>Both acoustic microphones and direct Hi-Z USB audio interfaces work natively with Gryf, yet they produce noticeably different signal-to-noise profiles on fast riff passages.</p>
       <h2>Direct USB Interface (Best Precision for Electric &amp; Bass)</h2>
       <ul>
-        <li>Clean electrical isolation with zero backing-track bleed from speakers.</li>
+        <li>A direct cable keeps most room sound out of the input.</li>
         <li>Tight palm-muted attack transients make fast 8th/16th-note detection reliable.</li>
-        <li>Lower buffer jitter when paired with direct wired headphone monitoring.</li>
+        <li>Direct monitoring lets you listen before the browser processes the note.</li>
       </ul>
       <h2>Built-In or Condenser Microphone (Acoustic Guitars)</h2>
       <ul>
         <li>Zero extra hardware needed—place the guitar 30–50 cm from the mic facing the 12th fret (avoid booming soundhole resonance).</li>
         <li><strong>Crucial rule:</strong> wear wired headphones while practicing with a mic so backing drum/guitar stems do not feed back into the pitch detector!</li>
       </ul>
+      <h2>Check your signal before buying anything</h2>
+      <p>If the tuner follows the backing track when you mute the strings, try wired headphones first. If a passive electric guitar sounds weak on a line input, look for an instrument or Hi-Z switch on the interface you already own. Turn down gain before plugging in. Bring it up while playing your loudest chord and stop before the clip light turns on.</p>
+      <p>For an acoustic guitar in a quiet room, a microphone may be enough. If notes still wobble, move away from a fan and compare two positions at the same input level. A USB interface helps when you have a pickup and room noise is the limiting factor. It cannot remove fret buzz or fix a loose jack.</p>
       <p>Try both setups against the <a href="/guitar-tuner/">Gryf Strobe Tuner</a> and save your hardware offset via <a href="/audio-latency-calibration/">Latency Calibration</a>.</p>
     `,
   },
 ];
 
-function renderPageHtml(page: GryfSeoPage): string {
+function renderPageHtml(page: GryfSeoPage, privacyScript: string): string {
   const canonical = `${BASE_URL}/${page.slug}/`;
   const graph: Array<Record<string, unknown>> = [
     {
@@ -363,7 +403,7 @@ function renderPageHtml(page: GryfSeoPage): string {
       url: canonical,
       mainEntityOfPage: canonical,
       datePublished: BUILD_DATE,
-      dateModified: BUILD_DATE,
+      dateModified: UPDATED,
       image: `${BASE_URL}/banner-social.png`,
       author: { '@type': 'Person', name: 'merx666', url: 'https://github.com/merx666' },
       publisher: { '@type': 'Organization', name: 'Gryf', url: `${BASE_URL}/` },
@@ -413,7 +453,8 @@ function renderPageHtml(page: GryfSeoPage): string {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <script defer src="/t/script.js" data-website-id="279a2752-cdfd-4603-a556-f9dcf86e66d3"></script>
+    <link rel="stylesheet" href="/privacy.css">
+    <script type="module" src="${privacyScript}"></script>
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -442,6 +483,12 @@ function renderPageHtml(page: GryfSeoPage): string {
       .foot-links { display: flex; flex-wrap: wrap; gap: 10px 18px; }
       .foot-links a { color: rgba(242,234,216,0.78); text-decoration: none; }
       .foot-links a:hover { color: #e2b04a; }
+      @media (max-width: 640px) {
+        header.top { position:static; gap:12px; }
+        .topnav { order:3; gap:8px 16px; }
+        main { padding-top:22px; }
+        h1, code { overflow-wrap:anywhere; }
+      }
     </style>
     <script type="application/ld+json">
 ${safeJsonLd({ '@context': 'https://schema.org', '@graph': graph })}
@@ -468,15 +515,22 @@ ${safeJsonLd({ '@context': 'https://schema.org', '@graph': graph })}
       <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
       <h1>${escapeHtml(page.h1)}</h1>
       ${page.bodyHtml}
+      ${page.faq?.map(({q,a}) => `<h2>${escapeHtml(q)}</h2><p>${escapeHtml(a)}</p>`).join('') || ''}
+      ${page.slug === 'blog/usb-audio-interface-vs-mic-browser-guitar' ? affiliateLinks() : ''}
+      ${guideSlot(page.slug)}
       <div class="cta-row">
         <a class="cta-btn" href="${escapeHtml(page.ctaHref)}">${escapeHtml(page.ctaLabel)} →</a>
         <a class="ghost-btn" href="https://github.com/merx666/gryf-guitar" target="_blank" rel="noopener noreferrer">★ View Source on GitHub</a>
+        ${page.slug === 'privacy' ? '' : supportLink()}
         <a class="ghost-btn" href="/">Back to Gryf Home</a>
       </div>
     </main>
+    <gryf-privacy></gryf-privacy>
+    ${page.schemaType === 'TechArticle' || page.slug === 'privacy' ? adSettings : ''}
     <footer class="foot">
       <span>Gryf · MIT Open Source Browser Guitar Platform</span>
       <div class="foot-links">
+        <a href="/privacy/">Privacy &amp; contact</a>
         <a href="/open-source-rocksmith-alternative/">Rocksmith Alternative</a>
         <a href="/guitar-tuner/">Strobe Tuner</a>
         <a href="/fretboard/">Scale Explorer</a>
@@ -495,26 +549,27 @@ ${safeJsonLd({ '@context': 'https://schema.org', '@graph': graph })}
 
 export function buildGryfSitemapXml(): string {
   const pageUrls = GRYF_SEO_PAGES.map(
-    (p) => `  <url>\n    <loc>${BASE_URL}/${p.slug}/</loc>\n    <lastmod>${BUILD_DATE}</lastmod>\n  </url>`,
+    (p) => `  <url>\n    <loc>${BASE_URL}/${p.slug}/</loc>\n    <lastmod>${UPDATED}</lastmod>\n  </url>`,
   ).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${BASE_URL}/</loc>
-    <lastmod>${BUILD_DATE}</lastmod>
+    <lastmod>${UPDATED}</lastmod>
   </url>
 ${pageUrls}
 </urlset>
 `;
 }
 
-export function generateGryfStaticSeoOutputs(distDir = 'dist'): void {
+export function generateGryfStaticSeoOutputs(distDir: string, privacyScript: string): void {
   if (!existsSync(distDir)) return;
   for (const page of GRYF_SEO_PAGES) {
     const dir = join(distDir, page.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), renderPageHtml(page), 'utf-8');
+    writeFileSync(join(dir, 'index.html'), renderPageHtml(page, privacyScript), 'utf-8');
   }
+  writeFileSync(join(distDir, 'ads.txt'), adsText(), 'utf-8');
   writeFileSync(join(distDir, 'sitemap.xml'), buildGryfSitemapXml(), 'utf-8');
 }

@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import React, { useEffect, useState, useRef } from 'react';
 import { PitchDetectionResult } from '../types';
 import { STANDARD_GUITAR_STRINGS } from '../audio/pitchDetector';
@@ -9,6 +10,9 @@ import { useTranslation } from '../i18n/LanguageContext';
 interface TunerModalProps {
   currentPitch: PitchDetectionResult;
   onClose: () => void;
+  isMicActive: boolean;
+  onToggleMic: () => void;
+  micError: string | null;
 }
 
 // Rocksmith 6-string standard color protocol
@@ -21,14 +25,24 @@ const STRING_COLORS: Record<number, string> = {
   5: '#a855f7', // String 1 (High e) - Purple
 };
 
-export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose }) => {
-  const { t } = useTranslation();
+export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose, isMicActive, onToggleMic, micError }) => {
+  const { t, language } = useTranslation();
+  const pl = language === 'pl';
   const [lastInTuneTime, setLastInTuneTime] = useState(0);
   const [selectedStringIndex, setSelectedStringIndex] = useState<number | null>(null);
   const strobeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const strobeAngleRef = useRef(0);
   const animFrameRef = useRef<number | null>(null);
+
+  const used = useRef(false);
+  const markUsed = () => {
+    if (!used.current) trackEvent('tuner_used');
+    used.current = true;
+  };
+  useEffect(() => {
+    if (currentPitch.detected) markUsed();
+  }, [currentPitch.detected]);
 
   const isInTune = currentPitch.detected && Math.abs(currentPitch.cents) <= 3;
   const isClose = currentPitch.detected && Math.abs(currentPitch.cents) <= 10;
@@ -143,14 +157,15 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
   // Zagraj ton wzorcowy dla wybranej struny
   const playReferenceTone = (strIdx: number) => {
     sfx.play('tap');
+    markUsed();
     setSelectedStringIndex(strIdx);
     audio.playSyntheticNote(strIdx, 0, 2.0);
   };
 
   return (
-    <div className="fixed inset-0 bg-[#0b0907]/95 backdrop-blur-2xl z-50 flex flex-col p-6 sm:p-10 animate-fadeIn select-none text-[#f2ead8]">
+    <div className="fixed inset-0 bg-[#0b0907]/95 backdrop-blur-2xl z-50 flex flex-col overflow-y-auto p-3 sm:p-8 animate-fadeIn select-none text-[#f2ead8]">
       {/* Pasek nawigacji górnej */}
-      <div className="flex items-center justify-between max-w-5xl w-full mx-auto pb-6 border-b border-[#f2ead8]/12">
+      <div className="flex items-center justify-between gap-2 max-w-5xl w-full mx-auto pb-4 border-b border-[#f2ead8]/12">
         <button
           onClick={() => {
             sfx.play('click_subtle');
@@ -162,31 +177,33 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
           <span>{t('tuner.close')}</span>
         </button>
 
-        <div className="text-center">
+        <div className="hidden sm:block text-center">
           <div className="flex items-center justify-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#58c46c] animate-pulse"></span>
             <span className="text-[11px] font-['Barlow_Condensed'] uppercase tracking-[0.2em] font-bold text-[#e2b04a]">
-              DSP YIN / ACF2+ Engine
+              YIN • Web Audio
             </span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black font-['Big_Shoulders_Display'] uppercase tracking-wide text-[#f2ead8] mt-0.5">
             {t('tuner.title')}
           </h2>
           <p className="text-xs text-[#f2ead8]/60 font-['Barlow']">
-            0.1 Hz Precision • Real Strobe Wheel • Bass & High E
+            Standard E • 70–1400 Hz
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold text-[#58c46c] bg-[#58c46c]/10 border border-[#58c46c]/30 px-3.5 py-1.5 rounded-sm">
-          <Mic className="w-3.5 h-3.5 animate-pulse" />
-          <span>{currentPitch.detected ? 'Active' : t('header.soundDetection')}</span>
-        </div>
+        <button type="button" role="switch" aria-checked={isMicActive} onClick={onToggleMic}
+          className="flex items-center gap-2 text-xs font-['Barlow_Condensed'] uppercase tracking-wider font-bold border px-3 py-3 rounded-sm cursor-pointer aria-checked:text-emerald-400">
+          <Mic className="w-4 h-4" />
+          {isMicActive ? (pl ? 'Wyłącz mikrofon' : 'Disable mic') : (pl ? 'Włącz mikrofon' : 'Enable mic')}
+        </button>
       </div>
 
+      {micError && <p role="alert" className="text-center text-red-300">{micError}</p>}
       {/* Główna sekcja stroboskopowa */}
-      <div className="flex-1 max-w-4xl w-full mx-auto flex flex-col items-center justify-center space-y-8 my-auto">
+      <div className="flex-1 max-w-4xl w-full mx-auto flex flex-col items-center justify-center gap-6 my-auto pt-11 pb-3">
         {/* Tarcza stroboskopowa z dużą nutą */}
-        <div className="relative flex flex-col items-center justify-center">
+        <div className="relative flex flex-col items-center justify-center mb-5">
           {/* Canvas Stroboskopu */}
           <canvas
             ref={strobeCanvasRef}
@@ -210,7 +227,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
             </div>
 
             <div className="text-xs font-['Barlow_Condensed'] uppercase tracking-widest font-bold text-[#e2b04a] mt-0.5">
-              {currentPitch.detected ? `Octave ${currentPitch.octave}` : 'Play a string'}
+              {currentPitch.detected ? `Octave ${currentPitch.octave}` : (pl ? 'Zagraj na strunie' : 'Play a string')}
             </div>
 
             {currentPitch.detected && (
@@ -271,7 +288,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
                   {currentPitch.cents > 0 ? `+${currentPitch.cents}` : currentPitch.cents} {t('tuner.cents')}
                 </span>
               ) : (
-                <span className="text-[#f2ead8]/40 text-xs font-['Barlow']">{t('tuner.micInactive')}</span>
+                <span className="text-[#f2ead8]/40 text-xs font-['Barlow']">{isMicActive ? (pl ? 'Zagraj jedną strunę' : 'Play one string') : t('tuner.micInactive')}</span>
               )}
             </div>
 
@@ -292,7 +309,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
         <div className="w-full max-w-xl">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold font-['Barlow_Condensed'] uppercase tracking-wider text-[#f2ead8]/60">
-              Wybierz strunę do odsłuchu lub naciśnij, by usłyszeć ton wzorcowy
+              {pl ? 'Wybierz strunę, żeby usłyszeć wzorzec' : 'Select a string to hear its reference tone'}
             </span>
             <span className="text-[11px] font-['Barlow_Condensed'] uppercase tracking-wider text-[#e2b04a] font-bold">
               Standard E (440 Hz)
@@ -309,7 +326,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
                 <button
                   key={str.stringIndex}
                   onClick={() => playReferenceTone(str.stringIndex)}
-                  className={`p-3 rounded-sm border text-center transition-all cursor-pointer relative overflow-hidden group ${
+                  className={`px-0.5 py-2 sm:p-3 rounded-sm border text-center transition-all cursor-pointer relative overflow-hidden group ${
                     isDetected
                       ? isInTune
                         ? 'bg-[#58c46c]/20 border-[#58c46c] text-[#58c46c] shadow-[0_0_20px_rgba(88,196,108,0.3)] scale-105'
@@ -337,7 +354,7 @@ export const TunerModal: React.FC<TunerModalProps> = ({ currentPitch, onClose })
 
                   <div className="mt-2 text-[9px] font-['Barlow_Condensed'] uppercase font-bold text-[#e2b04a] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-0.5">
                     <Volume2 className="w-2.5 h-2.5" />
-                    <span>Zagraj</span>
+                    <span>{pl ? 'Zagraj' : 'Play'}</span>
                   </div>
                 </button>
               );

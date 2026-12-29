@@ -4,6 +4,8 @@ services:
     image: gryf-guitar:latest
     container_name: gryf-app
     restart: always
+    volumes:
+      - ./public/gryf-ads.json:/usr/share/nginx/html/gryf-ads.json:ro
     ports:
       - "3000:80"
     healthcheck:

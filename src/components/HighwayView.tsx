@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import React, { useEffect, useRef, useState, useCallback, useMemo, Suspense, lazy } from 'react';
 import { Play, Pause, RotateCcw, ArrowLeft, Flame, Sparkles, CheckCircle2, Box, Layers, SlidersHorizontal } from 'lucide-react';
 import { audio } from '../audio/audioEngine';
@@ -21,6 +22,7 @@ export const STRING_COLORS = [
 export const STRING_NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
 
 interface HighwayViewProps {
+  isMicActive: boolean;
   songTitle: string;
   artist: string;
   tempo?: number;
@@ -125,6 +127,7 @@ const DEFAULT_ROCK_SONG_NOTES: NoteHit[] = [
 ];
 
 export const HighwayView: React.FC<HighwayViewProps> = ({
+  isMicActive,
   songTitle,
   artist,
   tempo = 112,
@@ -134,6 +137,12 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
 }) => {
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!started.current) trackEvent('game_session_start');
+    started.current = true;
+  }, []);
 
   // Stan rozgrywki
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
@@ -670,7 +679,7 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
       ctx.stroke();
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 12px "Big Shoulders Display", "Barlow Condensed", sans-serif';
+      ctx.font = '900 12px "Big Shoulders Display Variable", "Barlow Condensed", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(STRING_NAMES[stringIdx], x, bottomY);
@@ -774,7 +783,7 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
 
         // Numer progu (Rocksmith Stencil)
         ctx.fillStyle = '#ffffff';
-        ctx.font = `900 ${Math.round(13 + 8 * p)}px "Big Shoulders Display", "Barlow Condensed", sans-serif`;
+        ctx.font = `900 ${Math.round(13 + 8 * p)}px "Big Shoulders Display Variable", "Barlow Condensed", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = '#000000';
@@ -806,6 +815,7 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
   };
 
   const restartSong = () => {
+    trackEvent('game_session_start');
     currentTimeRef.current = 0;
     setCurrentSongTime(0);
     setScore(0);
@@ -960,13 +970,13 @@ export const HighwayView: React.FC<HighwayViewProps> = ({
 
         {/* Wskaźnik detektora dźwięku gitary w lewym górnym rogu */}
         <div className="absolute top-4 left-6 flex items-center gap-3 px-3.5 py-2 rounded-xl bg-[#0a070a]/90 border border-[#f2ead821] backdrop-blur-md shadow-xl">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className={`w-2.5 h-2.5 rounded-full ${isMicActive ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'}`} />
           <div className="text-xs">
             <span className="text-[10px] text-[#f2ead870] block font-['Barlow_Condensed'] uppercase tracking-wider">
               {t('header.soundDetection')}
             </span>
             <span className="font-bold text-white font-mono text-sm">
-              {detectedPitch?.detected
+              {!isMicActive ? t('header.micOffDesc') : detectedPitch?.detected
                 ? `${detectedPitch.noteName}${detectedPitch.octave} (${Math.round(detectedPitch.frequency)}Hz)`
                 : t('header.micOnDesc')}
             </span>
