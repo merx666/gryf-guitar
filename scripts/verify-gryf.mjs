@@ -49,6 +49,9 @@ for (const path of paths) {
     const time=timer.match(/OnCalendar=.* (\d+:\d+):00 UTC/)?.[1];
     assert.ok(days && time && html.includes('older than '+days) && html.includes(time+' UTC'));
     assert.doesNotMatch(html,/no automatic expiry|remain until deleted/);
+    assert.match(html,/entire server daily and keeps each backup for 7 days/);
+    assert.ok(html.includes('Datalix') && html.includes('Frankfurt am Main'));
+    assert.match(html,/three 20 MB log files/);
     assert.match(readFileSync('nginx.conf','utf8'),/^\s*access_log off;/m);
     const fields=JSON.parse(readFileSync('scripts/privacy.json','utf8'));
     for(const [key,value] of Object.entries(fields))
