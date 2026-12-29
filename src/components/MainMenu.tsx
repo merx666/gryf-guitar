@@ -423,7 +423,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   <span className="menu-item-desc">
                     {isPl
                       ? 'Ćwicz pentatoniki, skale bluesowe i modalne w 12 tonacjach'
-                      : 'Practice minor pentatonic, blues, major, dorian & mixolydian shapes'}
+                      : 'Practice pentatonic, blues, major, natural minor & dorian shapes'}
                   </span>
                 </button>
 

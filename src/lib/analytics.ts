@@ -4,8 +4,20 @@ const choiceKey = 'gryf_stats_v1';
 const lastSeen = 'gryf_last_visit';
 const lifetime = 180 * 86400000;
 let entered = false;
+let denied = false; // Withdrawal must work even when storage rejects writes.
+
+const copy = {
+  en: ['Allow Umami to count visits and tool use? No audio is sent.', 'Umami analytics', 'on', 'off', 'Allow', 'Decline', 'Withdraw consent', 'Privacy'],
+  pl: ['Czy Umami może mierzyć wizyty i użycie narzędzi? Bez nagrań.', 'Statystyki Umami', 'włączone', 'wyłączone', 'Zezwól', 'Odmów', 'Wycofaj zgodę', 'Prywatność'],
+  es: ['¿Permites que Umami cuente las visitas y el uso de las herramientas? No se envía audio.', 'Estadísticas de Umami', 'activadas', 'desactivadas', 'Permitir', 'Rechazar', 'Retirar el consentimiento', 'Privacidad'],
+  de: ['Darf Umami Besuche und die Nutzung der Werkzeuge zählen? Es wird kein Audio gesendet.', 'Umami-Statistik', 'an', 'aus', 'Erlauben', 'Ablehnen', 'Einwilligung widerrufen', 'Datenschutz'],
+  fr: ['Autoriser Umami à compter les visites et l’utilisation des outils ? Aucun son n’est envoyé.', 'Statistiques Umami', 'activées', 'désactivées', 'Autoriser', 'Refuser', 'Retirer le consentement', 'Confidentialité'],
+  ja: ['Umami による訪問数とツール利用の計測を許可しますか？音声は送信されません。', 'Umami 統計', 'オン', 'オフ', '許可する', '許可しない', '同意を撤回', 'プライバシー'],
+  pt: ['Permitir que o Umami conte visitas e o uso das ferramentas? Nenhum áudio é enviado.', 'Estatísticas do Umami', 'ativadas', 'desativadas', 'Permitir', 'Recusar', 'Retirar consentimento', 'Privacidade'],
+};
 
 function choice(): boolean | null {
+  if (denied) return false;
   try {
     const value = JSON.parse(localStorage.getItem(choiceKey) || 'null');
     if (typeof value?.allow === 'boolean' && value.time <= Date.now() && Date.now() - value.time < lifetime)
@@ -42,15 +54,29 @@ function enter() {
   send(); // Umami pageview
   send('entry');
   if (location.pathname === '/') send('app_launch');
+  // Several tabs can open at once, for example after a browser restart. Count one return.
+  if (navigator.locks) void navigator.locks.request(lastSeen, countReturn).catch(() => {});
+  else countReturn();
+}
+
+function countReturn() {
+  if (!choice()) return;
   try {
     const previous = Number(localStorage.getItem(lastSeen));
-    if (previous > 0 && Date.now() - previous >= 1800000) send('return_visit');
     localStorage.setItem(lastSeen, String(Date.now()));
+    if (previous > 0 && Date.now() - previous >= 1800000) send('return_visit');
   } catch { /* Optional local indicator only. */ }
 }
 
+// Measure the gap from the end of use, not from the last page load.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !entered || !choice()) return;
+  try { localStorage.setItem(lastSeen, String(Date.now())); } catch { /* Optional. */ }
+});
+
 // Drop legacy event properties (file sizes, offsets, hardware details, etc.).
 export function trackEvent(name: string, properties?: Record<string, string | number | boolean>) {
+  enter(); // Consent may have been granted in another tab.
   const tool = properties?.tool;
   send(name, typeof tool === 'string' && /^(tuner|fretboard|calibration|import|gear)$/.test(tool) ? tool : undefined);
 }
@@ -67,18 +93,26 @@ class PrivacyControls extends HTMLElement {
     window.removeEventListener('pageshow', this.refresh);
   }
 
-  refresh = () => {
-    if (!choice()) entered = false;
+  refresh = (event: Event) => {
+    // A newer choice from another tab replaces a withdrawal this tab could not store.
+    if (event instanceof StorageEvent && event.key === choiceKey && event.newValue) denied = false;
+    if (choice()) enter();
+    else entered = false;
     this.render();
   };
 
   render() {
-    const pl = this.lang === 'pl';
+    const [ask, title, on, off, yes, no, withdraw, privacy] = copy[this.lang as keyof typeof copy] || copy.en;
     const state = choice();
     const action = (allow: boolean) => {
+      denied = !allow;
       try {
+        if (!allow) {
+          // Removal still works when the storage quota is full.
+          localStorage.removeItem(choiceKey);
+          localStorage.removeItem(lastSeen);
+        }
         localStorage.setItem(choiceKey, JSON.stringify({ allow, time: Date.now() }));
-        if (!allow) localStorage.removeItem(lastSeen);
       } catch { /* The default remains off. */ }
       if (allow && choice()) {
         enter();
@@ -91,21 +125,19 @@ class PrivacyControls extends HTMLElement {
     };
     this.replaceChildren();
     const label = document.createElement('span');
-    label.textContent = state === null
-      ? (pl ? 'Czy Umami może mierzyć wizyty i użycie narzędzi? Bez nagrań.' : 'Allow Umami to count visits and tool use? No audio is sent.')
-      : (pl ? 'Statystyki Umami' : 'Umami analytics') + (state ? (pl ? ' • włączone' : ' • on') : (pl ? ' • wyłączone' : ' • off'));
+    label.textContent = state === null ? ask : `${title} • ${state ? on : off}`;
     this.append(label);
     for (const allow of [false, true]) {
       if (state === allow) continue;
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = allow ? (pl ? 'Zezwól' : 'Allow') : state ? (pl ? 'Wycofaj zgodę' : 'Withdraw consent') : (pl ? 'Odmów' : 'Decline');
+      button.textContent = allow ? yes : state ? withdraw : no;
       button.onclick = () => action(allow);
       this.append(button);
     }
     const policy = document.createElement('a');
     policy.href = '/privacy/';
-    policy.textContent = pl ? 'Prywatność' : 'Privacy';
+    policy.textContent = privacy;
     this.append(policy);
   }
 }

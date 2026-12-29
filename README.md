@@ -141,7 +141,7 @@ flowchart LR
 - **Precision Chromatic Tuner**: Real-time needle gauge accurate to $\pm 1$ cent, automatic fundamental note identification across standard guitar tuning (E2, A2, D3, G3, B3, E4).
 - **Interactive 24-Fret Fretboard & Scale Explorer**:
   - Full 24-fret neck visualization with interval markers.
-  - Scale engine supporting Minor/Major Pentatonic, Blues Scale, Dorian, Mixolydian, and finger dexterity drills (Spider exercise).
+  - Scale engine supporting Minor/Major Pentatonic, Blues Scale, Major, Natural Minor, Dorian, and finger dexterity drills (Spider exercise).
   - Interactive click-to-play using Karplus-Strong string synthesis.
 - **Hardware Latency Calibration Wizard**: An interactive acoustic metronome loop that measures roundtrip audio buffer delays (soundcard DAC, OS mixer, Bluetooth wireless latency) and applies zero-drift compensation.
 - **Guitar Pro Tab Import**: Drag-and-drop parser for `.gp`, `.gp3`, `.gp4`, `.gp5`, `.gpx`, and `.json` tab files with automatic Dynamic Time Warping (DTW) for audio alignment.

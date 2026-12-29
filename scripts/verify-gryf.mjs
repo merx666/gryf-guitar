@@ -1,6 +1,8 @@
 // Run against a loopback Nginx serving dist. External domains are never contacted.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
@@ -15,6 +17,7 @@ const site = 'https://gryfapp.top';
 const paths = [...readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>https:\/\/gryfapp.top(.*?)<\/loc>/g)].map(m => m[1]);
 const guides = paths.filter(p => p.startsWith('/blog/'));
 assert.equal(guides.length, 2);
+assert.ok(paths.includes('/privacy/'), 'The sitemap must list the privacy policy');
 const digest = createHash('sha256').update(readFileSync('public/sw.js')).digest('hex');
 assert.equal(digest,'c47ced14cef16e9f670b1b6a4fe443b5c1dce8c461a7081d0a194d13bb398dfc');
 const config = JSON.parse(readFileSync('dist/gryf-ads.json','utf8'));
@@ -56,6 +59,8 @@ for (const path of paths) {
     const fields=JSON.parse(readFileSync('scripts/privacy.json','utf8'));
     for(const [key,value] of Object.entries(fields))
       assert.equal(html.includes(`data-missing="${key}"`), !value.trim());
+    for(const [key,value] of Object.entries(fields)) assert.ok(html.includes(
+      value.trim().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')), key);
   }
   assert.ok(html.includes('rel="canonical" href="' + site + path + '"'),path);
   assert.ok(html.includes('name="description"') && html.includes('<title>'),path);
@@ -65,7 +70,15 @@ for (const path of paths) {
   assert.doesNotMatch(html,/\/t\/script.js|serviceWorker.register|5gvci\.com/);
 }
 console.log('HTTP, MIME, bytes, sitemap and isolation OK',paths.length);
-const browser = await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader']});
+// A steady 110 Hz (A2) tone replaces Chromium's fake microphone beep.
+const rate=48000, samples=rate*2, wav=Buffer.alloc(44+samples*2);
+wav.write('RIFF',0); wav.writeUInt32LE(36+samples*2,4); wav.write('WAVEfmt ',8); wav.writeUInt32LE(16,16);
+wav.writeUInt16LE(1,20); wav.writeUInt16LE(1,22); wav.writeUInt32LE(rate,24); wav.writeUInt32LE(rate*2,28);
+wav.writeUInt16LE(2,32); wav.writeUInt16LE(16,34); wav.write('data',36); wav.writeUInt32LE(samples*2,40);
+for (let i=0;i<samples;i++) wav.writeInt16LE(Math.round(12000*Math.sin(2*Math.PI*110*i/rate)),44+i*2);
+const temporary=mkdtempSync(join(tmpdir(),'gryf-test-'));
+writeFileSync(join(temporary,'a2.wav'),wav);
+const browser = await chromium.launch({args:['--use-file-for-fake-audio-capture='+join(temporary,'a2.wav'),'--host-resolver-rules=MAP * ~NOTFOUND','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader']});
 try {
   const context = await browser.newContext({locale:'en-US',serviceWorkers:'allow'});
   const events=[], unexpected=[], ads=[], errors=[];
@@ -132,7 +145,10 @@ try {
   await visit('/?tool=tuner');
   await page.locator('.grid-cols-6 button').first().click();
   await page.getByRole('switch',{name:'Enable mic'}).click();
+  await page.getByText('Octave 2').waitFor();
   await page.getByRole('switch',{name:'Disable mic'}).click();
+  await page.getByText('Play a string',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Octave 2').count(),0,'The tuner must clear the note when the microphone stops');
   await visit('/?tool=fretboard');
   await page.getByText('Pentatonika Molowa',{exact:true}).first().waitFor();
   await page.setViewportSize({width:1280,height:800});
@@ -145,6 +161,13 @@ try {
   assert.equal((await context.cookies()).length,0);
   console.log('Decline, fake microphone, reference tone, scales, game and zero cookies OK');
   await button('Allow').click();
+  // More than 30 minutes of use followed by a reload is not a return visit.
+  await page.evaluate(()=>localStorage.setItem('gryf_last_visit', String(Date.now()-1900000)));
+  await page.reload();
+  await page.waitForTimeout(250);
+  assert.ok(!events.some(e=>e.name==='return_visit'),'Active use counted as a return');
+  // A plain file runs no Gryf code, so this timestamp represents a real absence.
+  await visit('/robots.txt');
   await page.evaluate(()=>localStorage.setItem('gryf_last_visit', String(Date.now()-1900000)));
   await visit('/?tool=tuner&token=private');
   await page.locator('.grid-cols-6 button').first().click();
@@ -203,7 +226,65 @@ try {
   assert.equal(context.serviceWorkers().length,0);
   assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope)),[]);
   console.log('Service workers allowed in Chromium, registrations=0, register calls=0, automatic /sw.js or Monetag requests=0, notification requests=0, push subscriptions=0');
+  const isolated = async locale => {
+    const extra=await browser.newContext({locale}), sent=[];
+    await extra.route('**/*', async route => {
+      const url=new URL(route.request().url());
+      if (url.origin !== site) { unexpected.push(url.origin); return route.abort(); }
+      if (url.pathname === '/t/api/send') {
+        sent.push(route.request().postDataJSON().payload.name || 'pageview');
+        return route.fulfill({json:{}});
+      }
+      const response=await route.fetch({url:local+url.pathname+url.search,maxRedirects:0});
+      return route.fulfill({response});
+    });
+    const open=async path=>{
+      const tab=await extra.newPage();
+      tab.on('pageerror', e=>errors.push(e.message));
+      await tab.goto(site+path);
+      return tab;
+    };
+    return {extra,sent,open};
+  };
+  {
+    const {extra,sent,open}=await isolated('en-US');
+    const [first,second]=[await open('/fretboard/'),await open('/privacy/')];
+    await second.getByRole('button',{name:'Allow',exact:true}).click();
+    await first.getByRole('button',{name:'Withdraw consent',exact:true}).waitFor();
+    await first.waitForTimeout(250);
+    assert.equal(sent.filter(n=>n==='pageview').length,2,'Both open tabs must count after consent');
+    assert.equal(sent.filter(n=>n==='analytics_opt_in').length,1);
+    await first.close();
+    await second.goto(site+'/robots.txt');
+    for (let run=0; run<5; run++) {
+      sent.length=0;
+      await second.evaluate(()=>localStorage.setItem('gryf_last_visit', String(Date.now()-1900000)));
+      const tabs=await Promise.all([1,2,3,4].map(()=>open('/privacy/')));
+      await second.waitForTimeout(250);
+      assert.equal(sent.filter(n=>n==='return_visit').length,1,'Simultaneous tabs must count one return');
+      await Promise.all(tabs.map(tab=>tab.close()));
+    }
+    // Withdrawal must hold even when the browser refuses to store it.
+    const full=await open('/privacy/');
+    await full.waitForTimeout(250);
+    await full.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Full','QuotaExceededError');};});
+    await full.getByRole('button',{name:'Withdraw consent',exact:true}).click();
+    await full.getByText('Umami analytics • off').waitFor();
+    sent.length=0;
+    await full.reload();
+    await full.waitForTimeout(250);
+    assert.deepEqual(sent,[],'No events after a withdrawal that could not be stored');
+    await extra.close();
+  }
+  for (const [locale,no] of [['pl-PL','Odmów'],['es-ES','Rechazar'],['de-DE','Ablehnen'],['fr-FR','Refuser'],['ja-JP','許可しない'],['pt-BR','Recusar']]) {
+    const {extra,sent,open}=await isolated(locale);
+    const tab=await open('/');
+    await tab.getByRole('button',{name:no,exact:true}).click();
+    assert.deepEqual(sent,[]);
+    await extra.close();
+  }
+  console.log('Shared consent, single return, failed storage and seven languages OK');
   assert.deepEqual(unexpected,[]);
   assert.deepEqual(errors,[]);
   console.log('Runtime switch and no unexpected traffic or JS errors OK');
-} finally {await browser.close(); server?.httpServer.close();}
+} finally {await browser.close(); rmSync(temporary,{recursive:true,force:true}); server?.httpServer.close();}
