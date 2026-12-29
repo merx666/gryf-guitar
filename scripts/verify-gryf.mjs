@@ -42,7 +42,14 @@ for (const path of paths) {
   const html = await res.text();
   assert.equal(html.includes('Support Gryf on Ko-fi'),Boolean(config.koFiUrl && path !== '/' && path !== '/privacy/'),path);
   if (path === '/privacy/') {
-    assert.ok(html.includes('no automatic expiry') && html.includes('t/api/send'));
+    assert.ok(html.includes('t/api/send') && html.includes('180 days'));
+    const sql=readFileSync('ops/umami/retention.sql','utf8');
+    const timer=readFileSync('ops/umami/gryf-umami-retention.timer','utf8');
+    const days=sql.match(/interval '(\d+ days)'/)?.[1];
+    const time=timer.match(/OnCalendar=.* (\d+:\d+):00 UTC/)?.[1];
+    assert.ok(days && time && html.includes('older than '+days) && html.includes(time+' UTC'));
+    assert.doesNotMatch(html,/no automatic expiry|remain until deleted/);
+    assert.match(readFileSync('nginx.conf','utf8'),/^\s*access_log off;/m);
     const fields=JSON.parse(readFileSync('scripts/privacy.json','utf8'));
     for(const [key,value] of Object.entries(fields))
       assert.equal(html.includes(`data-missing="${key}"`), !value.trim());
