@@ -7,10 +7,11 @@ export function adsText() {
 }
 
 export function supportLink() {
-  if (!config.support) return '';
-  if (!/^https:\/\/(github\.com\/sponsors|ko-fi\.com)\/[\w-]+\/?$/.test(config.support))
-    throw Error('Use a GitHub Sponsors or Ko-fi profile');
-  return `<a class="ghost-btn" rel="noopener noreferrer" href="${config.support}">Support Gryf</a>`;
+  const url = config.koFiUrl;
+  if (!url) return '';
+  if (!/^https:\/\/ko-fi\.com\/[a-zA-Z0-9_-]+\/?$/.test(url))
+    throw Error('Expected an HTTPS Ko-fi profile without tracking parameters');
+  return `<a class="ghost-btn" rel="noopener noreferrer" href="${url}">Support Gryf on Ko-fi</a>`;
 }
 
 export function affiliateLinks() {

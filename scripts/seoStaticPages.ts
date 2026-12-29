@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { adsText, supportLink, affiliateLinks, guideSlot, adSettings } from './guideMonetization';
 import { join } from 'node:path';
+import privacy from './privacy.json';
 
 const BASE_URL = 'https://gryfapp.top';
 const BUILD_DATE = '2026-12-06';
@@ -36,6 +37,15 @@ function safeJsonLd(obj: unknown): string {
   return JSON.stringify(obj, null, 2).replace(/<\//g, '<\\/');
 }
 
+const draftPrivacy = Object.values(privacy).some(value => !value.trim());
+const contact = privacy.contactEmail.trim();
+if (contact && !/^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(contact))
+  throw Error('Invalid privacy contact email');
+
+function policyField(key: keyof typeof privacy) {
+  return escapeHtml(privacy[key].trim()) || `<mark data-missing="${key}">[${key}]</mark>`;
+}
+
 const GRYF_SEO_PAGES: GryfSeoPage[] = [
   {
     slug: 'privacy',
@@ -48,16 +58,24 @@ const GRYF_SEO_PAGES: GryfSeoPage[] = [
     ctaHref: '/',
     ctaLabel: 'Return to Gryf',
     bodyHtml: `
+      ${draftPrivacy ? '<p data-policy-draft><strong>Draft for review. The highlighted fields still need confirmation.</strong></p>' : ''}
+      <h2>Who is responsible for your data?</h2>
+      <p>The data controller for gryfapp.top is ${policyField('controller')}. For privacy requests, contact ${contact ? `<a href="mailto:${escapeHtml(contact)}">${escapeHtml(contact)}</a>` : policyField('contactEmail')}.</p>
       <h2>Guitar audio stays on your device</h2>
       <p>Gryf processes microphone or USB input in this browser when you turn on audio. We do not upload recordings, notes you play, imported files or audio samples. Revoke microphone permission in your browser’s site settings. The practice app contains no advertising scripts.</p>
       <h2>What your browser stores</h2>
-      <p>Language, progress, stars and practice scores are stored locally to provide the features you use. Clearing this site’s data resets them. The local analytics choice expires after 180 days. You can change it below or in the main menu. Refusing has no effect on practice.</p>
+      <p>Language, progress, stars and practice scores are stored locally to provide the features you use. Clearing this site’s data resets them. We remember your analytics choice for 180 days. We check expiry when the site is used. You can change it below or in the main menu. Refusing has no effect on practice.</p>
       <h2>Optional Umami analytics</h2>
       <p>With your consent, our site sends page paths without queries, referring origins and counts of visits, tool launches, tuner use, game starts, imports and selected navigation actions to Umami via this domain. No advertising cookies or personal account ID are used for this measurement. A local timestamp estimates returning visits after a gap of 30 minutes. Withdrawing stops future measurement and removes that timestamp.</p>
       <p>Our servers receive IP addresses and browser headers to deliver pages. Umami can derive approximate country, device and visit statistics from these requests. We do not send audio, pitch values, filenames or precise location to Umami.</p>
+      <h2>Hosting and retention</h2>
+      <p>We run Umami on the Gryf server. Consented events go to <code>https://gryfapp.top/t/api/send</code>. We use these statistics to understand which features visitors use and improve the site. Session recording is off.</p>
+      <p>Our current Umami database has no automatic expiry for analytics records. They remain until deleted. Earlier versions could send analytics before asking for a choice. Declining or withdrawing consent prevents future analytics from this version but does not erase earlier records. Contact the controller about deletion.</p>
+      <p>We process technical requests to keep the site available and secure on the basis of our legitimate interest in operating the service. Hosting providers, processing locations and transfer safeguards — ${policyField('hostingAndTransfers')}.</p>
+      <p>Gryf and Umami container logs rotate by size, with up to three 20 MB files per container. This does not set a time limit. Other logs and backups — ${policyField('logAndBackupRetention')}.</p>
       <h2>Advertising and external links</h2>
       <p>Google AdSense is disabled by default. Only designated articles can request ads after a separate choice through Cookiebot CMP. You may refuse or withdraw using the advertising controls when enabled. Cookiebot records preferences. Google and its partners may use cookies, IP addresses, identifiers and browsing activity to select, personalise and measure ads, including across sites. See <a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">Google’s use of partner data</a> and <a href="https://myadcenter.google.com/" rel="noreferrer">My Ad Center</a>.</p>
-      <p>Monetag is inactive. A verification file is hosted without registering its service worker, requesting notifications or sending data to Monetag. Any future activation requires a new review and consent. Support and marked affiliate links open third-party sites with their own policies. Purchases through affiliate links may earn us a commission.</p>
+      <p>Monetag is inactive. A verification file is hosted without registering its service worker, requesting notifications or sending data to Monetag. Any future activation requires a new review and consent. If enabled, the Ko-fi support link opens a separate payment site only when you follow it. Gryf embeds no Ko-fi widget. Ko-fi and marked affiliate destinations have their own privacy policies. Purchases through affiliate links may earn us a commission.</p>
       <h2>Contact and rights</h2>
       <p>Gryf is maintained by <a href="https://github.com/merx666" rel="noreferrer">merx666</a>. Use <a href="https://github.com/merx666/gryf-guitar/issues" rel="noreferrer">GitHub Issues</a> for public product questions only. Never post personal data there. You may request access, correction, restriction, portability or erasure where applicable, object to processing and complain to your local data protection authority. Withdrawing consent does not change the lawfulness of prior processing.</p>
     `,
@@ -437,7 +455,7 @@ function renderPageHtml(page: GryfSeoPage, privacyScript: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(page.title)}</title>
     <meta name="description" content="${escapeHtml(page.description)}" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="${page.slug === 'privacy' && draftPrivacy ? 'noindex' : 'index'}, follow" />
     <meta name="theme-color" content="#0b0907" />
     <link rel="canonical" href="${canonical}" />
     <meta property="og:type" content="${page.schemaType === 'TechArticle' ? 'article' : 'website'}" />

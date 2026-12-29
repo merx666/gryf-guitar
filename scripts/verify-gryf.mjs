@@ -1,6 +1,7 @@
 // Run against a loopback Nginx serving dist. External domains are never contacted.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 
@@ -14,9 +15,22 @@ const site = 'https://gryfapp.top';
 const paths = [...readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>https:\/\/gryfapp.top(.*?)<\/loc>/g)].map(m => m[1]);
 const guides = paths.filter(p => p.startsWith('/blog/'));
 assert.equal(guides.length, 2);
+const digest = createHash('sha256').update(readFileSync('public/sw.js')).digest('hex');
+assert.equal(digest,'c47ced14cef16e9f670b1b6a4fe443b5c1dce8c461a7081d0a194d13bb398dfc');
+const config = JSON.parse(readFileSync('dist/gryf-ads.json','utf8'));
+const assets = readdirSync('dist',{recursive:true}).filter(file => /\.(m?js|html)$/.test(file) && file !== 'sw.js');
+for (const file of assets) {
+  const body = readFileSync('dist/'+file,'utf8');
+  assert.doesNotMatch(body,/serviceWorker\s*\.\s*register\b|Notification\s*\.\s*requestPermission|pushManager\s*\.\s*subscribe|\bsw\.js\b|5gvci\.com/i,file);
+}
+console.log('Static check OK:',assets.length,'HTML/JS assets, verification SHA-256',digest);
 for (const file of ['sw.js','ads.txt','gryf-ads.json']) {
   const res = await fetch(local + '/' + file, {redirect:'error'});
   assert.equal(res.status, 200);
+  if (file === 'sw.js') {
+    assert.match(res.headers.get('content-security-policy') || '', /script-src 'none'/);
+    console.log('GET /sw.js',res.status,res.headers.get('content-type'),'redirected:',res.redirected,'CSP:',res.headers.get('content-security-policy'));
+  }
   assert.match(res.headers.get('content-type'), new RegExp({'sw.js':'javascript','ads.txt':'text/plain','gryf-ads.json':'application/json'}[file]));
   assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync((file === 'ads.txt'?'dist/':'public/') + file));
 }
@@ -26,6 +40,13 @@ for (const path of paths) {
   const res = await fetch(local + path, {redirect:'error'});
   assert.equal(res.status,200,path);
   const html = await res.text();
+  assert.equal(html.includes('Support Gryf on Ko-fi'),Boolean(config.koFiUrl && path !== '/' && path !== '/privacy/'),path);
+  if (path === '/privacy/') {
+    assert.ok(html.includes('no automatic expiry') && html.includes('t/api/send'));
+    const fields=JSON.parse(readFileSync('scripts/privacy.json','utf8'));
+    for(const [key,value] of Object.entries(fields))
+      assert.equal(html.includes(`data-missing="${key}"`), !value.trim());
+  }
   assert.ok(html.includes('rel="canonical" href="' + site + path + '"'),path);
   assert.ok(html.includes('name="description"') && html.includes('<title>'),path);
   assert.ok(JSON.parse(html.split('application/ld+json">')[1].split('</script>')[0])['@graph']);
@@ -36,11 +57,32 @@ for (const path of paths) {
 console.log('HTTP, MIME, bytes, sitemap and isolation OK',paths.length);
 const browser = await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--enable-unsafe-swiftshader']});
 try {
-  const context = await browser.newContext({locale:'en-US',serviceWorkers:'block'});
+  const context = await browser.newContext({locale:'en-US',serviceWorkers:'allow'});
   const events=[], unexpected=[], ads=[], errors=[];
+  const attempts = [];
+  context.on('serviceworker', worker => attempts.push('worker: '+worker.url()));
+  await context.exposeBinding('reportForbiddenCall', (_, name) => attempts.push(name));
+  await context.addInitScript(() => {
+    for (const [owner, name] of [
+      [ServiceWorkerContainer.prototype, 'register'],
+      [Notification, 'requestPermission'],
+      [PushManager.prototype, 'subscribe'],
+    ]) {
+      // Observe attempted calls before application code, without opening a real prompt.
+      if (typeof owner[name] !== 'function') throw Error('Missing test API: ' + name);
+      owner[name] = async () => {
+        await window.reportForbiddenCall(name);
+        throw Error('Forbidden call: ' + name);
+      };
+    }
+  });
   let enabled = false;
   await context.route('**/*', async route => {
     const request=route.request(), url=new URL(request.url());
+    if (url.pathname === '/sw.js' || url.hostname === '5gvci.com') {
+      attempts.push(request.url());
+      return route.abort();
+    }
     if (url.hostname === 'consent.cookiebot.com') {
       return route.fulfill({contentType:'application/javascript', body:`
         window.Cookiebot={renew(){}, withdraw(){}};
@@ -74,6 +116,7 @@ try {
   await page.setViewportSize({width:390,height:844});
   await visit('/');
   await button('Decline').click();
+  assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope)), []);
   assert.ok((await page.locator('.slice.open').boundingBox()).width>300);
   assert.equal(await page.evaluate(()=>crossOriginIsolated),true);
   await visit('/?tool=tuner');
@@ -86,6 +129,7 @@ try {
   await visit('/?view=play');
   await button('PAUSE').click();
   await button('RESUME').click();
+  for (const path of paths) await visit(path);
   await visit(guides[0]);
   assert.equal(events.length+ads.length,0);
   assert.equal((await context.cookies()).length,0);
@@ -145,6 +189,10 @@ try {
   await page.waitForTimeout(300);
   assert.equal(ads.length,2);
   assert.equal(events.length,names.length);
+  assert.deepEqual(attempts,[]);
+  assert.equal(context.serviceWorkers().length,0);
+  assert.deepEqual(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(r=>r.scope)),[]);
+  console.log('Service workers allowed in Chromium, registrations=0, register calls=0, automatic /sw.js or Monetag requests=0, notification requests=0, push subscriptions=0');
   assert.deepEqual(unexpected,[]);
   assert.deepEqual(errors,[]);
   console.log('Runtime switch and no unexpected traffic or JS errors OK');
