@@ -4,6 +4,7 @@ const choiceKey = 'gryf_stats_v1';
 const lastSeen = 'gryf_last_visit';
 const lifetime = 180 * 86400000;
 let entered = false;
+let checking = false; // A return check is queued and still needs the old timestamp.
 let denied = false; // Withdrawal must work even when storage rejects writes.
 
 const copy = {
@@ -54,12 +55,18 @@ function enter() {
   send(); // Umami pageview
   send('entry');
   if (location.pathname === '/') send('app_launch');
+  checkReturn();
+}
+
+function checkReturn() {
+  checking = true;
   // Several tabs can open at once, for example after a browser restart. Count one return.
-  if (navigator.locks) void navigator.locks.request(lastSeen, countReturn).catch(() => {});
+  if (navigator.locks) void navigator.locks.request(lastSeen, countReturn).catch(() => { checking = false; });
   else countReturn();
 }
 
 function countReturn() {
+  checking = false;
   if (!choice()) return;
   try {
     const previous = Number(localStorage.getItem(lastSeen));
@@ -70,8 +77,10 @@ function countReturn() {
 
 // Measure the gap from the end of use, not from the last page load.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'hidden' || !entered || !choice()) return;
-  try { localStorage.setItem(lastSeen, String(Date.now())); } catch { /* Optional. */ }
+  if (!entered || !choice()) return;
+  if (document.visibilityState === 'visible') return checkReturn();
+  // Write directly. A closing page may not live long enough to get the lock.
+  if (!checking) try { localStorage.setItem(lastSeen, String(Date.now())); } catch { /* Optional. */ }
 });
 
 // Drop legacy event properties (file sizes, offsets, hardware details, etc.).

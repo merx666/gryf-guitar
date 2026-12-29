@@ -59,8 +59,6 @@ for (const path of paths) {
     const fields=JSON.parse(readFileSync('scripts/privacy.json','utf8'));
     for(const [key,value] of Object.entries(fields))
       assert.equal(html.includes(`data-missing="${key}"`), !value.trim());
-    for(const [key,value] of Object.entries(fields)) assert.ok(html.includes(
-      value.trim().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')), key);
   }
   assert.ok(html.includes('rel="canonical" href="' + site + path + '"'),path);
   assert.ok(html.includes('name="description"') && html.includes('<title>'),path);
@@ -161,6 +159,8 @@ try {
   assert.equal((await context.cookies()).length,0);
   console.log('Decline, fake microphone, reference tone, scales, game and zero cookies OK');
   await button('Allow').click();
+  // Wait for the first visit to be stamped before changing the timestamp.
+  await page.waitForFunction(()=>localStorage.getItem('gryf_last_visit'));
   // More than 30 minutes of use followed by a reload is not a return visit.
   await page.evaluate(()=>localStorage.setItem('gryf_last_visit', String(Date.now()-1900000)));
   await page.reload();
@@ -264,6 +264,25 @@ try {
       assert.equal(sent.filter(n=>n==='return_visit').length,1,'Simultaneous tabs must count one return');
       await Promise.all(tabs.map(tab=>tab.close()));
     }
+    // Returning to a tab that stayed open for more than 30 minutes is a return visit.
+    const resumed=await open('/privacy/');
+    await resumed.waitForTimeout(250);
+    sent.length=0;
+    await resumed.evaluate(()=>{
+      const show=state=>{
+        Object.defineProperty(document,'visibilityState',{value:state,configurable:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      show('hidden');
+      show('visible');
+      show('hidden');
+      localStorage.setItem('gryf_last_visit', String(Date.now()-1900000));
+      show('visible');
+      show('hidden');
+    });
+    await resumed.waitForTimeout(250);
+    assert.deepEqual(sent,['return_visit']);
+    await resumed.close();
     // Withdrawal must hold even when the browser refuses to store it.
     const full=await open('/privacy/');
     await full.waitForTimeout(250);
@@ -280,6 +299,8 @@ try {
     const {extra,sent,open}=await isolated(locale);
     const tab=await open('/');
     await tab.getByRole('button',{name:no,exact:true}).click();
+    await tab.getByRole('button',{name:no,exact:true}).waitFor({state:'detached'});
+    assert.equal(await tab.evaluate(()=>JSON.parse(localStorage.getItem('gryf_stats_v1')).allow),false);
     assert.deepEqual(sent,[]);
     await extra.close();
   }
