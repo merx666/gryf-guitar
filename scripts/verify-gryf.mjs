@@ -293,6 +293,7 @@ try {
     await full.reload();
     await full.waitForTimeout(250);
     assert.deepEqual(sent,[],'No events after a withdrawal that could not be stored');
+    await extra.unrouteAll({behavior:'ignoreErrors'}); // Assets may still be loading.
     await extra.close();
   }
   for (const [locale,no] of [['pl-PL','Odmów'],['es-ES','Rechazar'],['de-DE','Ablehnen'],['fr-FR','Refuser'],['ja-JP','許可しない'],['pt-BR','Recusar']]) {
@@ -302,6 +303,7 @@ try {
     await tab.getByRole('button',{name:no,exact:true}).waitFor({state:'detached'});
     assert.equal(await tab.evaluate(()=>JSON.parse(localStorage.getItem('gryf_stats_v1')).allow),false);
     assert.deepEqual(sent,[]);
+    await extra.unrouteAll({behavior:'ignoreErrors'}); // Assets may still be loading.
     await extra.close();
   }
   console.log('Shared consent, single return, failed storage and seven languages OK');
