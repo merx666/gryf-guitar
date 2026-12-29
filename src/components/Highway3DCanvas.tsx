@@ -51,7 +51,7 @@ function getFretTexture(fret: number, color: string): THREE.CanvasTexture {
 
     // Liczba progu (Rocksmith stencil style)
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 68px "Big Shoulders Display", "Barlow Condensed", sans-serif';
+    ctx.font = '900 68px "Big Shoulders Display Variable", "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = '#000000';

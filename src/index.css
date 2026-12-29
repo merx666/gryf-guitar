@@ -1,4 +1,21 @@
 @import "tailwindcss";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow/800.css";
+@import "@fontsource/barlow/900.css";
+@import "@fontsource/barlow/700-italic.css";
+@import "@fontsource/barlow-condensed/400.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/barlow-condensed/800.css";
+@import "@fontsource/barlow-condensed/900.css";
+@import "@fontsource/barlow-condensed/700-italic.css";
+@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/oswald";
+
 
 :root {
   --night: #0b0907;
@@ -17,10 +34,10 @@
   --rule-2: #f2ead84d;
   --well: #f2ead80f;
 
-  --head: 'Big Shoulders Display', 'Oswald', 'Arial Narrow', sans-serif;
+  --head: 'Big Shoulders Display Variable', 'Oswald Variable', 'Arial Narrow', sans-serif;
   --cond: 'Barlow Condensed', 'Barlow', sans-serif;
   --body: 'Barlow', system-ui, sans-serif;
-  --display: 'Oswald', 'Barlow Condensed', sans-serif;
+  --display: 'Oswald Variable', 'Barlow Condensed', sans-serif;
 }
 
 body {
@@ -283,4 +300,43 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3930;
+}
+
+/* Keep the active practice panel reachable when consent controls wrap. */
+.slice-body { overflow-y: auto; }
+.slices-container { min-height: 0; }
+[class*="Big_Shoulders_Display"] { font-family: var(--head); }
+@media (max-width: 1023px) {
+  .slices-container { padding: 10px; gap: 8px; }
+  .slice:not(.open) { flex-basis: 72px; }
+  .slice-tab { padding: 16px 10px; }
+  .app-header { padding: 8px 10px; gap: 8px; }
+  .app-header > div { gap: 6px; }
+  .app-header > div:first-child > div { display: none; }
+}
+@media (max-width: 760px) {
+  .app-header { flex-wrap: wrap; }
+  .app-header > div:first-child { flex: 1; justify-content: space-between; }
+  .app-header > div:last-child > a, .app-header > div:last-child > button { display:none; }
+  .app-header > div:first-child > button:first-child > div:last-child { display:none; }
+  .app-header [role=switch] { padding: 8px; gap: 6px; }
+  .slices-container { flex-direction: column; overflow-y: auto; }
+  .slice { border-radius:12px; }
+  .slice:not(.open) { flex-basis: 46px; }
+  .slice-tab { flex-direction:row-reverse; justify-content:space-between; align-items:center; padding: 8px 14px; }
+  .slice-tab-title { writing-mode:horizontal-tb; transform:none; font-size:23px; }
+  .slice-tab svg { display:none; }
+  .slice.open { min-height: 310px; }
+  .slice-body { padding:14px; }
+  .slice-facts { display:none; }
+  .slice-header-title { font-size:32px; }
+  .menu-row { gap:6px; margin-top:10px; }
+  .menu-action-item { padding:8px 12px; }
+  .menu-item-title { font-size:16px; }
+  .menu-item-desc { font-size:12px; }
+  .app-footer { padding:6px 10px; }
+  .app-footer > div:first-child { display:none; }
+  .app-footer > div:last-child { width:100%; gap:5px; justify-content:space-between; }
+  .app-footer button { min-height:40px; }
+  .app-footer > div:last-child > span, .app-footer button svg { display:none; }
 }

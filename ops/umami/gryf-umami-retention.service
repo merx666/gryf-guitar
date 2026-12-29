@@ -1,0 +1,16 @@
+[Unit]
+Description=Expire Gryf analytics in self-hosted Umami
+After=docker.service
+
+[Service]
+Type=oneshot
+StandardInput=file:/etc/gryf-umami/retention.sql
+ExecStart=/usr/bin/docker exec -i umami_postgres sh -ec 'exec psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+TimeoutStartSec=90
+Restart=on-failure
+RestartSec=15min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077

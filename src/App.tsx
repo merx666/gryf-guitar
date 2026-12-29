@@ -3,7 +3,7 @@ import { ScreenName, PlayerRank, PitchDetectionResult, TourSong, NoteHit } from 
 import { getRankTitle, BADGES_LIST } from './data/badgesData';
 import { audio } from './audio/audioEngine';
 import { sfx } from './audio/sfxPlayer';
-import { trackEvent, trackOncePerSession } from './lib/analytics';
+import { trackEvent } from './lib/analytics';
 
 import { Header } from './components/Header';
 import { MainMenu } from './components/MainMenu';
@@ -114,11 +114,13 @@ export const App: React.FC = () => {
     };
   });
 
+  const tool = isTunerOpen ? 'tuner' : isFretboardOpen ? 'fretboard' : isCalibrationOpen
+    ? 'calibration' : isImportOpen ? 'import' : currentScreen === 'gear' ? 'gear' : null;
+  const previousTool = React.useRef<string | null>(null);
   useEffect(() => {
-    trackOncePerSession('app', 'app_launch', {
-      initial_view: currentScreen,
-    });
-  }, []);
+    if (tool && tool !== previousTool.current) trackEvent('tool_start', { tool });
+    previousTool.current = tool;
+  }, [tool]);
 
   useEffect(() => {
     try {
@@ -163,10 +165,8 @@ export const App: React.FC = () => {
     const success = await audio.startMicrophone();
     if (success) {
       setIsMicActive(true);
-      trackEvent('audio_permission_granted', { sample_rate: 48000 });
       sfx.play('hit_perfect');
     } else {
-      trackEvent('audio_permission_denied', { reason: 'getUserMedia_failed' });
       setMicError(
         'Microphone / audio interface permission was denied or unavailable. Check browser permissions and try again.',
       );
@@ -250,7 +250,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col w-screen h-screen bg-zinc-950 text-zinc-100 overflow-hidden font-sans">
+    <div className="flex flex-col w-screen h-dvh bg-zinc-950 text-zinc-100 overflow-hidden font-sans">
       {currentScreen !== 'play' && (
         <Header
           currentScreen={currentScreen}
@@ -327,6 +327,7 @@ export const App: React.FC = () => {
 
           {currentScreen === 'play' && (
             <HighwayView
+              isMicActive={isMicActive}
               songTitle={selectedSong?.title || 'Practice Riff'}
               artist={selectedSong?.artist || 'Warmup'}
               tempo={selectedSong?.tempo || 120}
@@ -340,7 +341,7 @@ export const App: React.FC = () => {
 
       <Suspense fallback={null}>
         {isTunerOpen && (
-          <TunerModal currentPitch={detectedPitch || EMPTY_PITCH} onClose={() => setIsTunerOpen(false)} />
+          <TunerModal isMicActive={isMicActive} onToggleMic={toggleMic} micError={micError} currentPitch={detectedPitch || EMPTY_PITCH} onClose={() => setIsTunerOpen(false)} />
         )}
 
         {isFretboardOpen && <FretboardModal onClose={() => setIsFretboardOpen(false)} />}

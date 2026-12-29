@@ -1,0 +1,6 @@
+{
+  "controller": "Marcin Mermela",
+  "contactEmail": "fishexo@gmail.com",
+  "hostingAndTransfers": "Gryf and its self-hosted Umami database run on a Datalix virtual server in Frankfurt am Main, Germany (EU). The hosting provider supplies the infrastructure. We do not send Gryf analytics to Umami Cloud or to advertising networks",
+  "logAndBackupRetention": "Gryf’s web server does not keep a routine access log in this version. Technical errors may still be logged. The web server, Umami and its database each keep up to three 20 MB log files. The oldest file is replaced on rotation, so there is no fixed number of days. Non-empty syslog files rotate weekly with four archives plus the current file. The system journal rotates according to disk use. Datalix backs up the entire server daily and keeps each backup for 7 days. These backups include the analytics database and existing logs. After a record is deleted from the live system, an earlier copy can remain in backups for up to 7 more days. If we restore a backup, we reapply the expiry rules before resuming analytics. We do not schedule additional local analytics backups. Website release backups exclude visitor logs and analytics records"
+}

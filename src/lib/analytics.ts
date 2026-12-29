@@ -1,105 +1,114 @@
-/**
- * Lightweight, privacy-safe first-party analytics helper for Gryf (Umami).
- * Proxied through /t/script.js and /t/api/send to preserve COOP/COEP cross-origin isolation.
- * Never logs audio buffers, user files, or PII.
- */
+// Shared by the app and static guides. No third-party script runs in the audio app.
+const website = '279a2752-cdfd-4603-a556-f9dcf86e66d3';
+const choiceKey = 'gryf_stats_v1';
+const lastSeen = 'gryf_last_visit';
+const lifetime = 180 * 86400000;
+let entered = false;
 
-export const GRYF_UMAMI_WEBSITE_ID = '279a2752-cdfd-4603-a556-f9dcf86e66d3';
-
-export type AnalyticsValue = string | number | boolean;
-export type AnalyticsPayload = Record<string, AnalyticsValue>;
-
-interface UmamiApi {
-  track: (eventName: string, data?: AnalyticsPayload) => void;
+function choice(): boolean | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(choiceKey) || 'null');
+    if (typeof value?.allow === 'boolean' && value.time <= Date.now() && Date.now() - value.time < lifetime)
+      return value.allow;
+    localStorage.removeItem(lastSeen);
+  } catch { /* No storage means no measurement. */ }
+  return null;
 }
 
-declare global {
-  interface Window {
-    umami?: UmamiApi;
+function source() {
+  try {
+    const from = new URL(document.referrer);
+    if (from.origin !== location.origin && /^https?:$/.test(from.protocol)) return from.origin;
+  } catch { /* Direct visit. */ }
+  return '';
+}
+
+function send(name?: string, tool?: string) {
+  if (!choice() || location.hostname !== 'gryfapp.top') return;
+  const payload = {
+    website, hostname: location.hostname, url: location.pathname, referrer: source(),
+    name, data: tool ? { tool } : undefined,
+  };
+  void fetch('/t/api/send', {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+    keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'event', payload }),
+  }).catch(() => {});
+}
+
+function enter() {
+  if (entered || !choice()) return;
+  entered = true;
+  send(); // Umami pageview
+  send('entry');
+  if (location.pathname === '/') send('app_launch');
+  try {
+    const previous = Number(localStorage.getItem(lastSeen));
+    if (previous > 0 && Date.now() - previous >= 1800000) send('return_visit');
+    localStorage.setItem(lastSeen, String(Date.now()));
+  } catch { /* Optional local indicator only. */ }
+}
+
+// Drop legacy event properties (file sizes, offsets, hardware details, etc.).
+export function trackEvent(name: string, properties?: Record<string, string | number | boolean>) {
+  const tool = properties?.tool;
+  send(name, typeof tool === 'string' && /^(tuner|fretboard|calibration|import|gear)$/.test(tool) ? tool : undefined);
+}
+
+class PrivacyControls extends HTMLElement {
+  connectedCallback() {
+    this.render();
+    window.addEventListener('storage', this.refresh);
+    window.addEventListener('pageshow', this.refresh);
   }
-}
 
-const pendingEvents: Array<{ name: string; data?: AnalyticsPayload }> = [];
-const sessionSent = new Set<string>();
-let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let flushAttempts = 0;
-let umamiBooted = false;
-
-export function ensureUmamiLoaded(): void {
-  if (umamiBooted || typeof window === 'undefined' || typeof document === 'undefined') return;
-  const host = window.location.hostname;
-  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1') return;
-  if (document.querySelector('script[data-website-id]')) {
-    umamiBooted = true;
-    return;
+  disconnectedCallback() {
+    window.removeEventListener('storage', this.refresh);
+    window.removeEventListener('pageshow', this.refresh);
   }
-  umamiBooted = true;
-  const script = document.createElement('script');
-  script.defer = true;
-  script.src = '/t/script.js';
-  script.dataset.websiteId = GRYF_UMAMI_WEBSITE_ID;
-  document.head.appendChild(script);
-}
 
-function flushPending(): void {
-  flushTimer = null;
-  if (typeof window === 'undefined') return;
-  const tracker = window.umami?.track;
-  if (typeof tracker === 'function') {
-    while (pendingEvents.length > 0) {
-      const next = pendingEvents.shift();
-      if (!next) break;
+  refresh = () => {
+    if (!choice()) entered = false;
+    this.render();
+  };
+
+  render() {
+    const pl = this.lang === 'pl';
+    const state = choice();
+    const action = (allow: boolean) => {
       try {
-        tracker(next.name, next.data);
-      } catch {
-        // Never allow analytics errors to affect audio or canvas rendering
+        localStorage.setItem(choiceKey, JSON.stringify({ allow, time: Date.now() }));
+        if (!allow) localStorage.removeItem(lastSeen);
+      } catch { /* The default remains off. */ }
+      if (allow && choice()) {
+        enter();
+        send('analytics_opt_in');
+      } else {
+        entered = false;
       }
+      this.render();
+      this.querySelector('button')?.focus();
+    };
+    this.replaceChildren();
+    const label = document.createElement('span');
+    label.textContent = state === null
+      ? (pl ? 'Czy Umami może mierzyć wizyty i użycie narzędzi? Bez nagrań.' : 'Allow Umami to count visits and tool use? No audio is sent.')
+      : (pl ? 'Statystyki Umami' : 'Umami analytics') + (state ? (pl ? ' • włączone' : ' • on') : (pl ? ' • wyłączone' : ' • off'));
+    this.append(label);
+    for (const allow of [false, true]) {
+      if (state === allow) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = allow ? (pl ? 'Zezwól' : 'Allow') : state ? (pl ? 'Wycofaj zgodę' : 'Withdraw consent') : (pl ? 'Odmów' : 'Decline');
+      button.onclick = () => action(allow);
+      this.append(button);
     }
-    flushAttempts = 0;
-    return;
-  }
-  if (flushAttempts >= 25 || pendingEvents.length === 0) {
-    pendingEvents.length = 0;
-    flushAttempts = 0;
-    return;
-  }
-  flushAttempts++;
-  flushTimer = setTimeout(flushPending, 200);
-}
-
-export function trackEvent(name: string, data?: AnalyticsPayload): void {
-  if (typeof window === 'undefined') return;
-  ensureUmamiLoaded();
-  try {
-    const tracker = window.umami?.track;
-    if (typeof tracker === 'function') {
-      tracker(name, data);
-      return;
-    }
-    if (pendingEvents.length < 20) {
-      pendingEvents.push({ name, data });
-    }
-    if (flushTimer === null) {
-      flushTimer = setTimeout(flushPending, 150);
-    }
-  } catch {
-    // Ignore runtime analytics exceptions
+    const policy = document.createElement('a');
+    policy.href = '/privacy/';
+    policy.textContent = pl ? 'Prywatność' : 'Privacy';
+    this.append(policy);
   }
 }
 
-export function trackOncePerSession(sessionKey: string, name: string, data?: AnalyticsPayload): void {
-  if (typeof window === 'undefined') return;
-  const fullKey = `gryf_evt_${sessionKey}`;
-  if (sessionSent.has(fullKey)) return;
-  try {
-    if (window.sessionStorage.getItem(fullKey) === '1') {
-      sessionSent.add(fullKey);
-      return;
-    }
-    window.sessionStorage.setItem(fullKey, '1');
-  } catch {
-    // Ignore storage unavailability
-  }
-  sessionSent.add(fullKey);
-  trackEvent(name, data);
-}
+customElements.define('gryf-privacy', PrivacyControls);
+enter();

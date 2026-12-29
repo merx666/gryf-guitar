@@ -127,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isMic, pitch]);
 
   return (
-    <header className="w-full bg-[#0b0907]/95 backdrop-blur-md border-b border-[#f2ead821] px-6 py-2.5 flex items-center justify-between sticky top-0 z-40 select-none font-['Barlow']">
+    <header className="app-header w-full bg-[#0b0907]/95 backdrop-blur-md border-b border-[#f2ead821] px-6 py-2.5 flex items-center justify-between sticky top-0 z-40 select-none font-['Barlow']">
       {/* Lewa strona: Logo i animacja fali dźwiękowej */}
       <div className="flex items-center gap-6">
         <button
