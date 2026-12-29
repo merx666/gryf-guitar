@@ -13,5 +13,13 @@ if (missing.length || policy.includes('data-policy-draft') || policy.includes('d
   console.error('Release blocked. Complete scripts/privacy.json and rebuild:', missing.join(', '));
   process.exitCode = 1;
 } else {
+  // The policy must be built from the current fields, not from an earlier build.
+  const escaped = value => value.trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const rendered = {
+    controller: v => `<p>${v} is the data controller`,
+    contactEmail: v => `<a href="mailto:${v}">${v}</a>`,
+  };
+  for (const [key, value] of Object.entries(fields))
+    assert.ok(policy.includes((rendered[key] || (v => `<p>${v}.</p>`))(escaped(value))), `Rebuild: the policy does not contain the current ${key}`);
   console.log('Privacy fields complete, ads disabled. Owner approval still required.');
 }

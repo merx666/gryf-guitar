@@ -158,6 +158,7 @@ export const App: React.FC = () => {
     if (isMicActive) {
       audio.stopMicrophone();
       setIsMicActive(false);
+      setDetectedPitch(null);
       sfx.play('click_subtle');
       return;
     }

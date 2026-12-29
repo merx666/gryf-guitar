@@ -5,6 +5,8 @@ services:
     container_name: gryf-app
     restart: always
     volumes:
+      # Turns ads off without a deploy. Enabling them or changing the publisher needs a rebuild:
+      # ads.txt and the privacy policy are generated from this file and scripts/privacy.json.
       - ./public/gryf-ads.json:/usr/share/nginx/html/gryf-ads.json:ro
     ports:
       - "127.0.0.1:3000:80"
